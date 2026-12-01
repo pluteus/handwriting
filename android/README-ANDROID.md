@@ -26,3 +26,9 @@ PWA版（このリポジトリの `index.html`）をそのまま表示する Web
   PWA版と異なる場合があります。
 - データ（メモ・設定）はアプリ内のWebViewストレージに保存され、
   PWA版（ブラウザ）とは共有されません。
+
+## 広告（AdMob・現在はテスト広告）
+
+- v1.2 から画面下部に AdMob のバナー広告を表示します。現在は Google 公式のテスト用ID（アプリID・広告ユニットIDとも）を使っているため、収益は発生しません。
+- 本番化の手順: AdMob にアプリを登録して自分のアプリIDと広告ユニットIDを取得し、`AndroidManifest.xml` の `com.google.android.gms.ads.APPLICATION_ID` と、`res/layout/activity_main.xml` の `ads:adUnitId` を差し替えるだけです。
+- 自分の端末で自分の本番広告をタップすると不正トラフィックと判定される恐れがあるため、本番化後も自分の広告はタップしないでください。

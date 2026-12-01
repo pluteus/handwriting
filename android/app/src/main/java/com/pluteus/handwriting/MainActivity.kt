@@ -21,6 +21,9 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import androidx.webkit.WebViewAssetLoader
+import com.google.android.gms.ads.AdRequest
+import com.google.android.gms.ads.AdView
+import com.google.android.gms.ads.MobileAds
 import org.json.JSONObject
 import java.util.Locale
 
@@ -34,6 +37,7 @@ import java.util.Locale
 class MainActivity : AppCompatActivity() {
 
     private lateinit var webView: WebView
+    private lateinit var adView: AdView
     private var recognizer: SpeechRecognizer? = null
     private var listening = false
     private val mainHandler = Handler(Looper.getMainLooper())
@@ -80,6 +84,11 @@ class MainActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
         webView = findViewById(R.id.webView)
+
+        // AdMob（テスト広告）: 初期化してバナーを読み込む
+        adView = findViewById(R.id.adView)
+        MobileAds.initialize(this) {}
+        adView.loadAd(AdRequest.Builder().build())
 
         val assetLoader = WebViewAssetLoader.Builder()
             .addPathHandler("/assets/", WebViewAssetLoader.AssetsPathHandler(this))
@@ -239,7 +248,18 @@ class MainActivity : AppCompatActivity() {
         )
     }
 
+    override fun onPause() {
+        if (::adView.isInitialized) adView.pause()
+        super.onPause()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (::adView.isInitialized) adView.resume()
+    }
+
     override fun onDestroy() {
+        if (::adView.isInitialized) adView.destroy()
         try {
             recognizer?.destroy()
         } catch (e: Exception) {
