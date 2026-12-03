@@ -860,62 +860,72 @@
 
     <div class="settings-overlay" id="settingsOverlay">
         <div class="settings-panel">
-            <div class="settings-title">設定</div>
+            <div class="settings-title" id="settingsTitle">設定</div>
             <div class="settings-tabs">
                 <button class="settings-tab active" id="tabBasic">基本設定</button>
                 <button class="settings-tab" id="tabVoice">音声入力</button>
             </div>
             <div class="settings-pane" id="paneBasic">
             <div class="settings-row">
-                <span class="settings-label">自動確定時間</span>
+                <span class="settings-label" id="lblAutoTime">自動確定時間</span>
                 <div>
                     <input type="number" class="settings-input" id="settingAutoTime" value="1" min="1" max="30">
-                    <span class="settings-unit">秒</span>
+                    <span class="settings-unit" id="unitSec">秒</span>
                 </div>
             </div>
             <div class="settings-row">
-                <span class="settings-label">プロポーショナル余白</span>
+                <span class="settings-label" id="lblPropMargin">プロポーショナル余白</span>
                 <div>
                     <input type="number" class="settings-input" id="settingPropMargin" value="1" min="0" max="10">
                     <span class="settings-unit">px</span>
                 </div>
             </div>
             <div class="settings-row">
-                <span class="settings-label">文字解像度</span>
+                <span class="settings-label" id="lblCharRes">文字解像度</span>
                 <div>
                     <input type="number" class="settings-input" id="settingCharRes" value="64" min="32" max="256" step="32">
                     <span class="settings-unit">px</span>
                 </div>
             </div>
             <div class="settings-row">
-                <span class="settings-label">とめ・はね・はらい</span>
+                <span class="settings-label" id="lblTomehane">とめ・はね・はらい</span>
                 <label class="settings-toggle">
                     <input type="checkbox" id="settingTomehane" checked>
                     <span class="toggle-slider"></span>
                 </label>
             </div>
             <div class="settings-row">
-                <span class="settings-label">文字の太さ</span>
+                <span class="settings-label" id="lblBrushWidth">文字の太さ</span>
                 <div>
                     <input type="number" class="settings-input" id="settingBrushWidth" value="8" min="4" max="40" step="1">
                     <span class="settings-unit">px</span>
                 </div>
             </div>
+            <div class="settings-row">
+                <span class="settings-label" id="lblUiLang">UI言語</span>
+                <div>
+                    <select class="settings-input settings-input-wide" id="settingUiLang">
+                        <option value="">システムの言語</option>
+                        <option value="ja">日本語</option>
+                        <option value="en">English</option>
+                    </select>
+                </div>
+            </div>
             </div>
             <div class="settings-pane" id="paneVoice" style="display:none;">
                 <div class="voice-field">
-                    <div class="voice-note" style="font-size:12px;">OS標準の音声認識を使います（ChromeではGoogleの音声入力、SafariではAppleのディクテーション）。APIキーは不要です。対応していないブラウザでは使えません。キーボードアプリのマイクボタン（Gboardなど）からも入力できます。</div>
+                    <div class="voice-note" id="voiceNote" style="font-size:12px;">OS標準の音声認識を使います（ChromeではGoogleの音声入力、SafariではAppleのディクテーション）。APIキーは不要です。対応していないブラウザでは使えません。キーボードアプリのマイクボタン（Gboardなど）からも入力できます。</div>
                 </div>
                 <div class="voice-field">
-                    <span class="voice-label">言語</span>
+                    <span class="voice-label" id="lblVoiceLang">言語</span>
                     <select class="settings-input settings-input-wide" id="voiceLang">
                         <option value="ja-JP">日本語</option>
                         <option value="en-US">English (US)</option>
                         <option value="zh-CN">中文（简体）</option>
                         <option value="ko-KR">한국어</option>
-                        <option value="">端末の既定（自動）</option>
+                        <option value="" id="voiceLangAutoOpt">端末の既定（自動）</option>
                     </select>
-                    <div class="voice-note">音声認識に使う言語です。日本語の声がローマ字で書き取られてしまう場合は「日本語」を選んでください。</div>
+                    <div class="voice-note" id="voiceLangNote">音声認識に使う言語です。日本語の声がローマ字で書き取られてしまう場合は「日本語」を選んでください。</div>
                 </div>
                 <div class="voice-field">
                     <button class="voice-test-btn" id="btnVoiceTest">対応チェック</button>
@@ -947,12 +957,12 @@
 
     <div class="input-area">
         <div class="canvas-wrapper active" id="wrapper1">
-            <span class="canvas-label">左</span>
+            <span class="canvas-label" id="lblCanvasL">左</span>
             <canvas id="canvas1" width="320" height="320"></canvas>
         </div>
 
         <div class="canvas-wrapper" id="wrapper2">
-            <span class="canvas-label">右</span>
+            <span class="canvas-label" id="lblCanvasR">右</span>
             <canvas id="canvas2" width="320" height="320"></canvas>
         </div>
 
@@ -964,7 +974,7 @@
     </div>
 
     <div class="guide-text">
-        一方に書き、もう一方に書くと確定 / <span id="autoTimeDisplay">1</span>秒で自動確定
+        <span id="guideTextA">一方に書き、もう一方に書くと確定 / </span><span id="autoTimeDisplay">1</span><span id="guideTextB">秒で自動確定</span>
     </div>
 
     <script>
@@ -996,6 +1006,138 @@ const MAX_HISTORY = 100;
         let CHAR_RESOLUTION = 64;
         let ENABLE_TOMEHANE = true; // とめ・はね・はらいを反映させるか
         let BASE_BRUSH_WIDTH = 8; // 基本筆太さ（320px canvas基準）
+
+        // === 基本設定の保存・復元（従来は保存されず、再読み込みで初期値に戻っていた） ===
+        const SETTINGS_LS_KEY = 'hashirigaki-settings-v1';
+        // 画面解像度（物理ピクセル数）に比例した筆の太さのデフォルト: 4.5MP → 9px（2px/MP、4〜40に制限）
+        function resolutionDefaultBrushWidth() {
+            try {
+                const dpr = window.devicePixelRatio || 1;
+                const mp = (window.screen.width * dpr) * (window.screen.height * dpr) / 1000000;
+                return Math.max(4, Math.min(40, Math.round(mp * 2)));
+            } catch (e) { return 8; }
+        }
+        let savedSettings = null;
+        try { savedSettings = JSON.parse(localStorage.getItem(SETTINGS_LS_KEY) || 'null'); } catch (e) { savedSettings = null; }
+        if (savedSettings) {
+            if (typeof savedSettings.autoFinalizeSec === 'number' && savedSettings.autoFinalizeSec >= 1 && savedSettings.autoFinalizeSec <= 30) AUTO_FINALIZE_DELAY = savedSettings.autoFinalizeSec * 1000;
+            if (typeof savedSettings.propMargin === 'number') PROP_MARGIN = savedSettings.propMargin;
+            if (typeof savedSettings.charRes === 'number') CHAR_RESOLUTION = savedSettings.charRes;
+            if (typeof savedSettings.tomehane === 'boolean') ENABLE_TOMEHANE = savedSettings.tomehane;
+            BASE_BRUSH_WIDTH = (typeof savedSettings.brushWidth === 'number') ? savedSettings.brushWidth : resolutionDefaultBrushWidth();
+        } else {
+            BASE_BRUSH_WIDTH = resolutionDefaultBrushWidth();
+        }
+        function persistSettings() {
+            try {
+                localStorage.setItem(SETTINGS_LS_KEY, JSON.stringify({
+                    autoFinalizeSec: Math.round(AUTO_FINALIZE_DELAY / 1000),
+                    propMargin: PROP_MARGIN,
+                    charRes: CHAR_RESOLUTION,
+                    tomehane: ENABLE_TOMEHANE,
+                    brushWidth: BASE_BRUSH_WIDTH
+                }));
+            } catch (e) { /* ignore */ }
+        }
+
+        // === UI言語（デフォルトはシステムの言語） ===
+        const UI_LANG_LS_KEY = 'hashirigaki-ui-lang-v1';
+        let uiLangPref = '';
+        try { uiLangPref = localStorage.getItem(UI_LANG_LS_KEY) || ''; } catch (e) { uiLangPref = ''; }
+        function effectiveUiLang() {
+            if (uiLangPref === 'ja' || uiLangPref === 'en') return uiLangPref;
+            const nav = (navigator.language || 'ja').toLowerCase();
+            return nav.indexOf('ja') === 0 ? 'ja' : 'en';
+        }
+        const I18N = {
+            ja: {
+                settingsTitle: '設定', tabBasic: '基本設定', tabVoice: '音声入力',
+                lblAutoTime: '自動確定時間', unitSec: '秒', lblPropMargin: 'プロポーショナル余白',
+                lblCharRes: '文字解像度', lblTomehane: 'とめ・はね・はらい', lblBrushWidth: '文字の太さ',
+                lblUiLang: 'UI言語', uiLangSystem: 'システムの言語',
+                btnCloseSettings: '閉じる', btnClearMemo: 'メモをクリア',
+                voiceNote: 'OS標準の音声認識を使います（ChromeではGoogleの音声入力、SafariではAppleのディクテーション）。APIキーは不要です。対応していないブラウザでは使えません。キーボードアプリのマイクボタン（Gboardなど）からも入力できます。',
+                lblVoiceLang: '言語', voiceLangAuto: '端末の既定（自動）', btnVoiceTest: '対応チェック',
+                voiceLangNote: '音声認識に使う言語です。日本語の声がローマ字で書き取られてしまう場合は「日本語」を選んでください。',
+                kbPlaceholder: 'キーボード入力：打った文字がカーソル位置に入ります',
+                lblCanvasL: '左', lblCanvasR: '右',
+                guideA: '一方に書き、もう一方に書くと確定 / ', guideB: '秒で自動確定',
+                titleSelectAll: '全選択', titleTheme: 'テーマ切替', titleHelp: 'ヘルプ',
+                confirmClear: 'メモの内容をすべて削除します。よろしいですか？',
+                shareFallback: '共有機能が利用できないため、画像をダウンロードしました。Google Keepに手動でアップロードしてください。',
+                vTestAndroid: 'Android標準の音声認識に対応しています。🎤ボタンからそのまま使えます。',
+                vTestBrowser: 'このブラウザはOS標準の音声認識に対応しています。🎤ボタンからそのまま使えます。',
+                vTestNone: 'このブラウザはOS標準の音声認識（SpeechRecognition）に対応していません。ChromeまたはSafariでお試しください。キーボードアプリのマイクボタンからも入力できます。',
+                vListening: '聞き取り中… 話し終えると自動で入力されます（🎤でも停止できます）。',
+                vErrGeneric: '音声認識でエラーが発生しました。',
+                vErrStart: 'OS標準の音声認識を開始できませんでした。',
+                vNotSupported: 'このブラウザではOS標準の音声認識に対応していません。ChromeやSafariでお試しください。キーボードアプリのマイクボタンからも入力できます。',
+                vErrMic: 'マイクの使用が許可されませんでした。ブラウザの設定を確認してください。',
+                vErrNoSpeech: '音声を認識できませんでした。',
+                vErrPrefix: '音声認識でエラーが発生しました: '
+            },
+            en: {
+                settingsTitle: 'Settings', tabBasic: 'Basic', tabVoice: 'Voice input',
+                lblAutoTime: 'Auto-finalize time', unitSec: 'sec', lblPropMargin: 'Proportional margin',
+                lblCharRes: 'Character resolution', lblTomehane: 'Tome / Hane / Harai', lblBrushWidth: 'Stroke width',
+                lblUiLang: 'UI language', uiLangSystem: 'System language',
+                btnCloseSettings: 'Close', btnClearMemo: 'Clear memo',
+                voiceNote: 'Uses the OS standard speech recognition (Google voice input on Chrome, Apple dictation on Safari). No API key is required. It is not available in unsupported browsers. You can also input via your keyboard app\'s mic button (e.g. Gboard).',
+                lblVoiceLang: 'Language', voiceLangAuto: 'Device default (Auto)', btnVoiceTest: 'Check support',
+                voiceLangNote: 'Language used for speech recognition. If Japanese speech is transcribed in romaji, choose Japanese.',
+                kbPlaceholder: 'Keyboard input: typed characters are inserted at the cursor',
+                lblCanvasL: 'Left', lblCanvasR: 'Right',
+                guideA: 'Write in one frame; writing in the other finalizes it / ', guideB: ' sec to auto-finalize',
+                titleSelectAll: 'Select all', titleTheme: 'Toggle theme', titleHelp: 'Help',
+                confirmClear: 'Delete all memo content. Are you sure?',
+                shareFallback: 'Sharing is unavailable, so the image was downloaded instead. Please upload it to Google Keep manually.',
+                vTestAndroid: 'Android speech recognition is available. Just tap the 🎤 button.',
+                vTestBrowser: 'This browser supports OS speech recognition. Just tap the 🎤 button.',
+                vTestNone: 'This browser does not support OS speech recognition (SpeechRecognition). Please try Chrome or Safari. You can also input via your keyboard app\'s mic button.',
+                vListening: 'Listening… Your speech will be inserted automatically (tap 🎤 to stop).',
+                vErrGeneric: 'Speech recognition error occurred.',
+                vErrStart: 'Could not start OS speech recognition.',
+                vNotSupported: 'Speech recognition is not supported in this browser. Please try Chrome or Safari, or use your keyboard app\'s mic button.',
+                vErrMic: 'Microphone access was denied. Please check your browser settings.',
+                vErrNoSpeech: 'No speech was recognized.',
+                vErrPrefix: 'Speech recognition error: '
+            }
+        };
+        function t(key) {
+            const lang = effectiveUiLang();
+            return (I18N[lang] && I18N[lang][key]) || I18N.ja[key] || key;
+        }
+        window.__t = t;
+        function applyUiLang() {
+            const lang = effectiveUiLang();
+            document.documentElement.lang = lang;
+            const map = {
+                settingsTitle: 'settingsTitle', tabBasic: 'tabBasic', tabVoice: 'tabVoice',
+                lblAutoTime: 'lblAutoTime', unitSec: 'unitSec', lblPropMargin: 'lblPropMargin',
+                lblCharRes: 'lblCharRes', lblTomehane: 'lblTomehane', lblBrushWidth: 'lblBrushWidth',
+                lblUiLang: 'lblUiLang', btnCloseSettings: 'btnCloseSettings', btnClearMemo: 'btnClearMemo',
+                voiceNote: 'voiceNote', lblVoiceLang: 'lblVoiceLang', btnVoiceTest: 'btnVoiceTest',
+                voiceLangNote: 'voiceLangNote', lblCanvasL: 'lblCanvasL', lblCanvasR: 'lblCanvasR',
+                guideTextA: 'guideA', guideTextB: 'guideB'
+            };
+            Object.keys(map).forEach(function(id) {
+                const el = document.getElementById(id);
+                if (el) el.textContent = t(map[id]);
+            });
+            const sysOpt = document.querySelector('#settingUiLang option[value=""]');
+            if (sysOpt) sysOpt.textContent = t('uiLangSystem');
+            const autoOpt = document.getElementById('voiceLangAutoOpt');
+            if (autoOpt) autoOpt.textContent = t('voiceLangAuto');
+            const kb = document.getElementById('keyboardInput');
+            if (kb) kb.placeholder = t('kbPlaceholder');
+            const sa = document.getElementById('btnSelectAll');
+            if (sa) sa.title = t('titleSelectAll');
+            const th = document.getElementById('btnTheme');
+            if (th) th.title = t('titleTheme');
+            const hp = document.getElementById('btnHelp');
+            if (hp) hp.title = t('titleHelp');
+        }
+        window.__applyUiLang = applyUiLang;
 
         // === 筆文字ストローク管理 ===
         // 各ストローク: { points: [{x,y,pressure,time}], ...}
@@ -2200,9 +2342,9 @@ document.getElementById('btnRedo').addEventListener('click', redo);
             function effectiveLang() { return voiceLang || (navigator.language || 'ja-JP'); }
             if (testBtn) testBtn.addEventListener('click', function() {
                 const SRc = window.SpeechRecognition || window.webkitSpeechRecognition;
-                if (hasNativeBridge()) { testStatus.textContent = 'Android標準の音声認識に対応しています。🎤ボタンからそのまま使えます。'; testStatus.className = 'voice-test-status ok'; }
-                else if (SRc) { testStatus.textContent = 'このブラウザはOS標準の音声認識に対応しています。🎤ボタンからそのまま使えます。'; testStatus.className = 'voice-test-status ok'; }
-                else { testStatus.textContent = 'このブラウザはOS標準の音声認識（SpeechRecognition）に対応していません。ChromeまたはSafariでお試しください。キーボードアプリのマイクボタンからも入力できます。'; testStatus.className = 'voice-test-status err'; }
+                if (hasNativeBridge()) { testStatus.textContent = window.__t('vTestAndroid'); testStatus.className = 'voice-test-status ok'; }
+                else if (SRc) { testStatus.textContent = window.__t('vTestBrowser'); testStatus.className = 'voice-test-status ok'; }
+                else { testStatus.textContent = window.__t('vTestNone'); testStatus.className = 'voice-test-status err'; }
             });
             // --- OS標準の音声認識 ---
             let osRec = null;
@@ -2216,11 +2358,11 @@ document.getElementById('btnRedo').addEventListener('click', redo);
                 text = (text || '').trim();
                 if (text && window.__kbInsertText) window.__kbInsertText(text);
             };
-            window.__onNativeSpeechError = function(msg) { showStatus(msg || '音声認識でエラーが発生しました。'); };
+            window.__onNativeSpeechError = function(msg) { showStatus(msg || window.__t('vErrGeneric')); };
             window.__onNativeSpeechEnd = function() {
                 osRecognizing = false;
                 btnMic.classList.remove('recording');
-                if (statusEl.textContent.indexOf('聞き取り中') === 0) showStatus('');
+                if (statusEl.dataset.listening === '1') { showStatus(''); statusEl.dataset.listening = ''; }
             };
             function startOsRecognition() {
                 if (hasNativeBridge()) {
@@ -2228,14 +2370,14 @@ document.getElementById('btnRedo').addEventListener('click', redo);
                         try { window.HandwritingAndroid.startSpeech(selectedLang()); } catch (e) { window.HandwritingAndroid.startSpeech(); }
                         osRecognizing = true;
                         btnMic.classList.add('recording');
-                        showStatus('聞き取り中… 話し終えると自動で入力されます（🎤でも停止できます）。');
-                    } catch (e) { showStatus('OS標準の音声認識を開始できませんでした。'); }
+                        showStatus(window.__t('vListening')); statusEl.dataset.listening = '1';
+                    } catch (e) { showStatus(window.__t('vErrStart')); }
                     return;
                 }
                 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-                if (!SR) { showStatus('このブラウザではOS標準の音声認識に対応していません。ChromeやSafariでお試しください。キーボードアプリのマイクボタンからも入力できます。'); return; }
+                if (!SR) { showStatus(window.__t('vNotSupported')); return; }
                 let rec;
-                try { rec = new SR(); } catch (e) { showStatus('OS標準の音声認識を開始できませんでした。'); return; }
+                try { rec = new SR(); } catch (e) { showStatus(window.__t('vErrStart')); return; }
                 osRec = rec;
                 rec.lang = effectiveLang();
                 rec.interimResults = false;
@@ -2249,21 +2391,21 @@ document.getElementById('btnRedo').addEventListener('click', redo);
                     if (text && window.__kbInsertText) window.__kbInsertText(text);
                 });
                 rec.addEventListener('error', function(e) {
-                    if (e.error === 'not-allowed' || e.error === 'service-not-allowed') showStatus('マイクの使用が許可されませんでした。ブラウザの設定を確認してください。');
-                    else if (e.error === 'no-speech') showStatus('音声を認識できませんでした。');
-                    else if (e.error !== 'aborted') showStatus('音声認識でエラーが発生しました: ' + e.error);
+                    if (e.error === 'not-allowed' || e.error === 'service-not-allowed') showStatus(window.__t('vErrMic'));
+                    else if (e.error === 'no-speech') showStatus(window.__t('vErrNoSpeech'));
+                    else if (e.error !== 'aborted') showStatus(window.__t('vErrPrefix') + e.error);
                 });
                 rec.addEventListener('end', function() {
                     osRecognizing = false;
                     osRec = null;
                     btnMic.classList.remove('recording');
-                    if (statusEl.textContent.indexOf('聞き取り中') === 0) showStatus('');
+                    if (statusEl.dataset.listening === '1') { showStatus(''); statusEl.dataset.listening = ''; }
                 });
                 try {
                     rec.start();
                     osRecognizing = true;
                     btnMic.classList.add('recording');
-                    showStatus('聞き取り中… 話し終えると自動で入力されます（🎤でも停止できます）。');
+                    showStatus(window.__t('vListening')); statusEl.dataset.listening = '1';
                 } catch (e) { /* 既に開始済み */ }
             }
             btnMic.addEventListener('click', function() {
@@ -2358,7 +2500,7 @@ document.getElementById('btnRedo').addEventListener('click', redo);
                     a.href = url;
                     a.download = 'handwriting.png';
                     a.click();
-                    alert('共有機能が利用できないため、画像をダウンロードしました。Google Keepに手動でアップロードしてください。');
+                    alert(t('shareFallback'));
                 }
             });
         });
@@ -2417,6 +2559,23 @@ document.getElementById('btnRedo').addEventListener('click', redo);
         const settingTomehane = document.getElementById('settingTomehane');
         const settingBrushWidth = document.getElementById('settingBrushWidth');
         const autoTimeDisplay = document.getElementById('autoTimeDisplay');
+        const settingUiLang = document.getElementById('settingUiLang');
+        // 保存済み設定（または解像度連動デフォルト）を入力欄へ反映
+        settingAutoTime.value = Math.round(AUTO_FINALIZE_DELAY / 1000);
+        settingPropMargin.value = PROP_MARGIN;
+        settingCharRes.value = CHAR_RESOLUTION;
+        settingTomehane.checked = ENABLE_TOMEHANE;
+        settingBrushWidth.value = BASE_BRUSH_WIDTH;
+        if (autoTimeDisplay) autoTimeDisplay.textContent = Math.round(AUTO_FINALIZE_DELAY / 1000);
+        if (settingUiLang) {
+            settingUiLang.value = uiLangPref;
+            settingUiLang.addEventListener('change', function() {
+                uiLangPref = settingUiLang.value;
+                try { localStorage.setItem(UI_LANG_LS_KEY, uiLangPref); } catch (e) { /* ignore */ }
+                applyUiLang();
+            });
+        }
+        applyUiLang();
 
         // ❔ヘルプボタン: 通常の<a href>リンクとしてabout.htmlを新しいタブで開く
 
@@ -2443,6 +2602,9 @@ document.getElementById('btnRedo').addEventListener('click', redo);
             if (!isNaN(newBrushWidth) && newBrushWidth >= 4 && newBrushWidth <= 40) {
                 BASE_BRUSH_WIDTH = newBrushWidth;
             }
+            persistSettings();
+            // 既に書かれているストロークにも新しい太さを反映する
+            try { redrawCanvas(canvas1, ctx1, strokes1); redrawCanvas(canvas2, ctx2, strokes2); } catch (e) { /* ignore */ }
             settingsOverlay.classList.remove('show');
         });
 
@@ -2454,7 +2616,7 @@ document.getElementById('btnRedo').addEventListener('click', redo);
 
         // メモをクリア
         document.getElementById('btnClearMemo').addEventListener('click', function() {
-            if (!confirm('メモの内容をすべて削除します。よろしいですか？')) return;
+            if (!confirm(t('confirmClear'))) return;
             const zc = document.getElementById('zoomContainer');
             zc.innerHTML = '<div class="line" id="currentLine"><span class="cursor" id="cursor"></span></div>';
             rebuildReferences();
