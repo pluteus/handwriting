@@ -947,7 +947,7 @@
                 <div class="voice-field" id="syncClientIdField">
                     <span class="voice-label" id="lblSyncClientId">OAuthクライアントID</span>
                     <input type="text" class="settings-input settings-input-wide" id="syncClientId" placeholder="xxxx.apps.googleusercontent.com" autocomplete="off" autocapitalize="off">
-                    <div class="voice-note" id="syncClientIdNote">Google Cloud Consoleで作成したウェブ用クライアントIDを貼り付けてください（初回のみ、この端末に保存されます）。</div>
+                    <div class="voice-note" id="syncClientIdNote">クライアントIDは埋め込み済みです。自分のGoogle Cloudプロジェクトを使いたい場合だけ、別のIDに書き換えてください。</div>
                 </div>
                 <div class="voice-field">
                     <button class="voice-test-btn" id="btnSyncLogin">Googleでログイン</button>
@@ -1118,7 +1118,7 @@ const MAX_HISTORY = 100;
                 tabSync: '同期',
                 syncNote: 'Googleドライブ内の専用フォルダ「走り書きメモ」にメモを保存し、端末間で開いたり保存したりできます。アクセスできるのはこのアプリが作成したファイルだけです。',
                 lblSyncClientId: 'OAuthクライアントID',
-                syncClientIdNote: 'Google Cloud Consoleで作成したウェブ用クライアントIDを貼り付けてください（初回のみ、この端末に保存されます）。',
+                syncClientIdNote: 'クライアントIDは埋め込み済みです。自分のGoogle Cloudプロジェクトを使いたい場合だけ、別のIDに書き換えてください。',
                 btnSyncLogin: 'Googleでログイン', btnSyncLogout: 'ログアウト',
                 lblSyncCurrent: '編集中のメモ', btnSyncSave: '保存', btnSyncSaveAs: '名前を付けて保存',
                 btnSyncNew: '新規メモ', btnSyncRefresh: '一覧を更新', lblSyncList: 'ドライブのメモ一覧',
@@ -1165,7 +1165,7 @@ const MAX_HISTORY = 100;
                 tabSync: 'Sync',
                 syncNote: 'Save memos to a dedicated "走り書きメモ" folder in Google Drive and open or save them across your devices. The app can only access files it created.',
                 lblSyncClientId: 'OAuth client ID',
-                syncClientIdNote: 'Paste the web client ID you created in Google Cloud Console (first time only; stored on this device).',
+                syncClientIdNote: 'A client ID is already embedded. Only change it if you want to use your own Google Cloud project.',
                 btnSyncLogin: 'Sign in with Google', btnSyncLogout: 'Sign out',
                 lblSyncCurrent: 'Current memo', btnSyncSave: 'Save', btnSyncSaveAs: 'Save as',
                 btnSyncNew: 'New memo', btnSyncRefresh: 'Refresh list', lblSyncList: 'Memos in Drive',
@@ -2621,6 +2621,9 @@ document.getElementById('btnRedo').addEventListener('click', redo);
             const LS_DRIVE = 'hashirigaki-drive-v1';
             const FOLDER_NAME = '走り書きメモ';
             const SCOPE = 'https://www.googleapis.com/auth/drive.file';
+            // 埋め込み済みクライアントID（公開情報。生成元制限で保護される）。
+            // 同期タブで別のIDを入力すればそちらが優先される。
+            const EMBEDDED_CLIENT_ID = '1053801698835-dncpqu1v27td7rp2mbdkns36hs48aec8.apps.googleusercontent.com';
             const $ = function(id) { return document.getElementById(id); };
 
             let state = { clientId: '', folderId: '', currentFileId: '', currentName: '', email: '', loggedIn: false };
@@ -2709,7 +2712,7 @@ document.getElementById('btnRedo').addEventListener('click', redo);
                         window.HandwritingAndroid.requestDriveToken();
                     });
                 }
-                const clientId = ($('syncClientId').value || '').trim() || state.clientId;
+                const clientId = ($('syncClientId').value || '').trim() || state.clientId || EMBEDDED_CLIENT_ID;
                 if (!clientId) return Promise.reject(new Error(window.__t('syncNeedClientId')));
                 return loadGis().then(function() {
                     return new Promise(function(resolve, reject) {
@@ -2930,7 +2933,7 @@ document.getElementById('btnRedo').addEventListener('click', redo);
             function render() {
                 const loggedInView = state.loggedIn && !!accessToken;
                 $('syncClientIdField').style.display = hasNativeDrive() ? 'none' : '';
-                if (document.activeElement !== $('syncClientId')) $('syncClientId').value = state.clientId || '';
+                if (document.activeElement !== $('syncClientId')) $('syncClientId').value = state.clientId || EMBEDDED_CLIENT_ID;
                 $('btnSyncLogin').style.display = loggedInView ? 'none' : '';
                 $('btnSyncLogout').style.display = loggedInView ? '' : 'none';
                 $('syncMemoArea').style.display = loggedInView ? '' : 'none';
@@ -3005,8 +3008,8 @@ document.getElementById('btnRedo').addEventListener('click', redo);
             $('btnSyncLogin').addEventListener('click', function() {
                 if (!hasNativeDrive()) {
                     state.clientId = $('syncClientId').value.trim();
+                    if (state.clientId === EMBEDDED_CLIENT_ID) state.clientId = '';
                     persist();
-                    if (!state.clientId) { setStatus(window.__t('syncNeedClientId'), false); return; }
                 }
                 setStatus(window.__t('syncLoggingIn'), true);
                 getToken(true).then(function() {
