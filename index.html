@@ -659,6 +659,13 @@
         }
         .voice-test-status.ok { color: #1e8e4f; }
         .voice-test-status.err { color: #c0272d; }
+        .sync-btn { width: auto; padding: 9px 14px; }
+        .sync-memo-item { display: flex; align-items: center; gap: 8px; padding: 8px 2px; border-bottom: 1px solid rgba(128,128,128,.25); }
+        .sync-memo-item.current { background: rgba(26,111,196,.12); }
+        .sync-memo-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; }
+        .sync-memo-date { font-size: 11px; opacity: .65; white-space: nowrap; }
+        .sync-memo-btn { padding: 6px 10px; background: #1a6fc4; color: #fff; border: none; border-radius: 6px; font-size: 13px; cursor: pointer; }
+        .sync-memo-btn.danger { background: #e94560; }
 
         body.dark-theme .keyboard-input-bar {
             background: #111111;
@@ -864,6 +871,7 @@
             <div class="settings-tabs">
                 <button class="settings-tab active" id="tabBasic">基本設定</button>
                 <button class="settings-tab" id="tabVoice">音声入力</button>
+                <button class="settings-tab" id="tabSync">同期</button>
             </div>
             <div class="settings-pane" id="paneBasic">
             <div class="settings-row">
@@ -931,6 +939,38 @@
                     <button class="voice-test-btn" id="btnVoiceTest">対応チェック</button>
                     <div class="voice-test-status" id="voiceTestStatus"></div>
                 </div>
+            </div>
+            <div class="settings-pane" id="paneSync" style="display:none;">
+                <div class="voice-field">
+                    <div class="voice-note" id="syncNote" style="font-size:12px;">Googleドライブ内の専用フォルダ「走り書きメモ」にメモを保存し、端末間で開いたり保存したりできます。アクセスできるのはこのアプリが作成したファイルだけです。</div>
+                </div>
+                <div class="voice-field" id="syncClientIdField">
+                    <span class="voice-label" id="lblSyncClientId">OAuthクライアントID</span>
+                    <input type="text" class="settings-input settings-input-wide" id="syncClientId" placeholder="xxxx.apps.googleusercontent.com" autocomplete="off" autocapitalize="off">
+                    <div class="voice-note" id="syncClientIdNote">Google Cloud Consoleで作成したウェブ用クライアントIDを貼り付けてください（初回のみ、この端末に保存されます）。</div>
+                </div>
+                <div class="voice-field">
+                    <button class="voice-test-btn" id="btnSyncLogin">Googleでログイン</button>
+                    <button class="voice-test-btn" id="btnSyncLogout" style="display:none; background:#888;">ログアウト</button>
+                    <div class="voice-test-status" id="syncAccount"></div>
+                </div>
+                <div id="syncMemoArea" style="display:none;">
+                    <div class="voice-field">
+                        <span class="voice-label" id="lblSyncCurrent">編集中のメモ</span>
+                        <div class="voice-test-status" id="syncCurrentName" style="font-size:14px;"></div>
+                    </div>
+                    <div class="voice-field" style="display:flex;gap:8px;flex-wrap:wrap;">
+                        <button class="voice-test-btn sync-btn" id="btnSyncSave">保存</button>
+                        <button class="voice-test-btn sync-btn" id="btnSyncSaveAs">名前を付けて保存</button>
+                        <button class="voice-test-btn sync-btn" id="btnSyncNew">新規メモ</button>
+                        <button class="voice-test-btn sync-btn" id="btnSyncRefresh">一覧を更新</button>
+                    </div>
+                    <div class="voice-field">
+                        <span class="voice-label" id="lblSyncList">ドライブのメモ一覧</span>
+                        <div id="syncMemoList"></div>
+                    </div>
+                </div>
+                <div class="voice-test-status" id="syncStatus"></div>
             </div>
             <button class="settings-close" id="btnCloseSettings">閉じる</button>
             <button class="settings-close" id="btnClearMemo" style="margin-top:8px; background:#e94560;">メモをクリア</button>
@@ -1074,7 +1114,28 @@ const MAX_HISTORY = 100;
                 vNotSupported: 'このブラウザではOS標準の音声認識に対応していません。ChromeやSafariでお試しください。キーボードアプリのマイクボタンからも入力できます。',
                 vErrMic: 'マイクの使用が許可されませんでした。ブラウザの設定を確認してください。',
                 vErrNoSpeech: '音声を認識できませんでした。',
-                vErrPrefix: '音声認識でエラーが発生しました: '
+                vErrPrefix: '音声認識でエラーが発生しました: ',
+                tabSync: '同期',
+                syncNote: 'Googleドライブ内の専用フォルダ「走り書きメモ」にメモを保存し、端末間で開いたり保存したりできます。アクセスできるのはこのアプリが作成したファイルだけです。',
+                lblSyncClientId: 'OAuthクライアントID',
+                syncClientIdNote: 'Google Cloud Consoleで作成したウェブ用クライアントIDを貼り付けてください（初回のみ、この端末に保存されます）。',
+                btnSyncLogin: 'Googleでログイン', btnSyncLogout: 'ログアウト',
+                lblSyncCurrent: '編集中のメモ', btnSyncSave: '保存', btnSyncSaveAs: '名前を付けて保存',
+                btnSyncNew: '新規メモ', btnSyncRefresh: '一覧を更新', lblSyncList: 'ドライブのメモ一覧',
+                syncUnsaved: '（未保存）', syncLoggedInAs: 'ログイン中: ',
+                syncNeedClientId: 'クライアントIDを入力してください。',
+                syncLoggingIn: 'ログイン中…', syncLoginFailed: 'ログインに失敗しました: ',
+                syncLoadingList: '一覧を読み込み中…', syncListEmpty: 'メモはまだありません。',
+                syncOpen: '開く', syncDelete: '削除',
+                syncSaving: '保存中…', syncSaved: '保存しました: ', syncSaveFailed: '保存に失敗しました: ',
+                syncOpening: '開いています…', syncOpened: '開きました: ', syncOpenFailed: '開けませんでした: ',
+                syncConfirmReplace: '未保存の変更があります。現在のメモを置き換えますか？',
+                syncConfirmNew: '未保存の変更があります。新規メモを作成しますか？（現在の内容は消えます）',
+                syncConfirmDelete: 'このメモをドライブから削除しますか？: ',
+                syncDeleted: '削除しました: ', syncDeleteFailed: '削除に失敗しました: ',
+                syncPromptName: 'メモの名前を入力してください',
+                syncConfirmOverwrite: '同じ名前のメモがあります。上書きしますか？: ',
+                syncTokenExpired: 'ログインの有効期限が切れました。再度ログインしてください。'
             },
             en: {
                 settingsTitle: 'Settings', tabBasic: 'Basic', tabVoice: 'Voice input',
@@ -1100,7 +1161,28 @@ const MAX_HISTORY = 100;
                 vNotSupported: 'Speech recognition is not supported in this browser. Please try Chrome or Safari, or use your keyboard app\'s mic button.',
                 vErrMic: 'Microphone access was denied. Please check your browser settings.',
                 vErrNoSpeech: 'No speech was recognized.',
-                vErrPrefix: 'Speech recognition error: '
+                vErrPrefix: 'Speech recognition error: ',
+                tabSync: 'Sync',
+                syncNote: 'Save memos to a dedicated "走り書きメモ" folder in Google Drive and open or save them across your devices. The app can only access files it created.',
+                lblSyncClientId: 'OAuth client ID',
+                syncClientIdNote: 'Paste the web client ID you created in Google Cloud Console (first time only; stored on this device).',
+                btnSyncLogin: 'Sign in with Google', btnSyncLogout: 'Sign out',
+                lblSyncCurrent: 'Current memo', btnSyncSave: 'Save', btnSyncSaveAs: 'Save as',
+                btnSyncNew: 'New memo', btnSyncRefresh: 'Refresh list', lblSyncList: 'Memos in Drive',
+                syncUnsaved: '(Unsaved)', syncLoggedInAs: 'Signed in: ',
+                syncNeedClientId: 'Please enter your client ID.',
+                syncLoggingIn: 'Signing in…', syncLoginFailed: 'Sign-in failed: ',
+                syncLoadingList: 'Loading list…', syncListEmpty: 'No memos yet.',
+                syncOpen: 'Open', syncDelete: 'Delete',
+                syncSaving: 'Saving…', syncSaved: 'Saved: ', syncSaveFailed: 'Save failed: ',
+                syncOpening: 'Opening…', syncOpened: 'Opened: ', syncOpenFailed: 'Open failed: ',
+                syncConfirmReplace: 'You have unsaved changes. Replace the current memo?',
+                syncConfirmNew: 'You have unsaved changes. Create a new memo? (Current content will be cleared.)',
+                syncConfirmDelete: 'Delete this memo from Drive?: ',
+                syncDeleted: 'Deleted: ', syncDeleteFailed: 'Delete failed: ',
+                syncPromptName: 'Enter a memo name',
+                syncConfirmOverwrite: 'A memo with this name already exists. Overwrite it?: ',
+                syncTokenExpired: 'Your session expired. Please sign in again.'
             }
         };
         function t(key) {
@@ -1118,7 +1200,11 @@ const MAX_HISTORY = 100;
                 lblUiLang: 'lblUiLang', btnCloseSettings: 'btnCloseSettings', btnClearMemo: 'btnClearMemo',
                 voiceNote: 'voiceNote', lblVoiceLang: 'lblVoiceLang', btnVoiceTest: 'btnVoiceTest',
                 voiceLangNote: 'voiceLangNote', lblCanvasL: 'lblCanvasL', lblCanvasR: 'lblCanvasR',
-                guideTextA: 'guideA', guideTextB: 'guideB'
+                guideTextA: 'guideA', guideTextB: 'guideB',
+                tabSync: 'tabSync', syncNote: 'syncNote', lblSyncClientId: 'lblSyncClientId',
+                syncClientIdNote: 'syncClientIdNote', btnSyncLogin: 'btnSyncLogin', btnSyncLogout: 'btnSyncLogout',
+                lblSyncCurrent: 'lblSyncCurrent', btnSyncSave: 'btnSyncSave', btnSyncSaveAs: 'btnSyncSaveAs',
+                btnSyncNew: 'btnSyncNew', btnSyncRefresh: 'btnSyncRefresh', lblSyncList: 'lblSyncList'
             };
             Object.keys(map).forEach(function(id) {
                 const el = document.getElementById(id);
@@ -1136,6 +1222,7 @@ const MAX_HISTORY = 100;
             if (th) th.title = t('titleTheme');
             const hp = document.getElementById('btnHelp');
             if (hp) hp.title = t('titleHelp');
+            if (window.__renderSync) window.__renderSync();
         }
         window.__applyUiLang = applyUiLang;
 
@@ -2310,17 +2397,23 @@ document.getElementById('btnRedo').addEventListener('click', redo);
             // --- 設定タブの配線 ---
             const tabBasic = document.getElementById('tabBasic');
             const tabVoice = document.getElementById('tabVoice');
+            const tabSync = document.getElementById('tabSync');
             const paneBasic = document.getElementById('paneBasic');
             const paneVoice = document.getElementById('paneVoice');
-            function switchTab(voice) {
+            const paneSync = document.getElementById('paneSync');
+            function switchTab(which) {
                 if (!tabBasic || !tabVoice || !paneBasic || !paneVoice) return;
-                tabBasic.classList.toggle('active', !voice);
-                tabVoice.classList.toggle('active', voice);
-                paneBasic.style.display = voice ? 'none' : '';
-                paneVoice.style.display = voice ? '' : 'none';
+                tabBasic.classList.toggle('active', which === 'basic');
+                tabVoice.classList.toggle('active', which === 'voice');
+                if (tabSync) tabSync.classList.toggle('active', which === 'sync');
+                paneBasic.style.display = which === 'basic' ? '' : 'none';
+                paneVoice.style.display = which === 'voice' ? '' : 'none';
+                if (paneSync) paneSync.style.display = which === 'sync' ? '' : 'none';
+                if (which === 'sync' && window.__onSyncTabShown) window.__onSyncTabShown();
             }
-            if (tabBasic) tabBasic.addEventListener('click', function() { switchTab(false); });
-            if (tabVoice) tabVoice.addEventListener('click', function() { switchTab(true); });
+            if (tabBasic) tabBasic.addEventListener('click', function() { switchTab('basic'); });
+            if (tabVoice) tabVoice.addEventListener('click', function() { switchTab('voice'); });
+            if (tabSync) tabSync.addEventListener('click', function() { switchTab('sync'); });
             // --- 対応チェック ---
             const testBtn = document.getElementById('btnVoiceTest');
             const testStatus = document.getElementById('voiceTestStatus');
@@ -2515,6 +2608,453 @@ document.getElementById('btnRedo').addEventListener('click', redo);
             a.download = 'handwriting_' + new Date().toISOString().slice(0,19).replace(/:/g,'-') + '.png';
             a.click();
         });
+
+
+        // === Googleドライブ同期（設定→同期タブ） ===
+        // 専用フォルダ「走り書きメモ」に1メモ=1ファイル(JSON)で保存する。
+        // スコープは drive.file（このアプリが作成したファイルのみ）。
+        // Web版は Google Identity Services のトークン取得（クライアントIDはユーザーが貼り付け）、
+        // Android版はネイティブ認証ブリッジ（HandwritingAndroid.requestDriveToken）を使う。
+        (function() {
+            const paneSync = document.getElementById('paneSync');
+            if (!paneSync) return;
+            const LS_DRIVE = 'hashirigaki-drive-v1';
+            const FOLDER_NAME = '走り書きメモ';
+            const SCOPE = 'https://www.googleapis.com/auth/drive.file';
+            const $ = function(id) { return document.getElementById(id); };
+
+            let state = { clientId: '', folderId: '', currentFileId: '', currentName: '', email: '', loggedIn: false };
+            try {
+                const v = JSON.parse(localStorage.getItem(LS_DRIVE) || 'null');
+                if (v) state = Object.assign(state, v);
+            } catch (e) { /* ignore */ }
+            let accessToken = '';
+            let tokenExpiry = 0;
+            let memoList = [];
+            let lastSavedHtml = null; // null=未保存基準なし（内容があれば未保存扱い）
+            let busy = false;
+
+            function persist() {
+                try { localStorage.setItem(LS_DRIVE, JSON.stringify(state)); } catch (e) { /* ignore */ }
+            }
+            function hasNativeDrive() {
+                return !!(window.HandwritingAndroid && typeof window.HandwritingAndroid.requestDriveToken === 'function');
+            }
+            function setStatus(msg, ok) {
+                const el = $('syncStatus');
+                el.textContent = msg || '';
+                el.className = 'voice-test-status' + (msg ? (ok ? ' ok' : ' err') : '');
+            }
+            function currentHtml() {
+                const zc = document.getElementById('zoomContainer');
+                return zc ? zc.innerHTML : '';
+            }
+            function hasContent() {
+                const zc = document.getElementById('zoomContainer');
+                if (!zc) return false;
+                if (zc.querySelector('.char-item')) return true;
+                return (zc.textContent || '').trim().length > 0;
+            }
+            function isDirty() {
+                if (lastSavedHtml === null) return hasContent();
+                return currentHtml() !== lastSavedHtml;
+            }
+            function applyHtml(html) {
+                const zc = document.getElementById('zoomContainer');
+                zc.innerHTML = html;
+                rebuildReferences();
+                if (!document.getElementById('cursor')) {
+                    const lines = document.querySelectorAll('.line');
+                    const lastLine = lines[lines.length - 1] || zc.querySelector('.line');
+                    if (lastLine) {
+                        const cur = document.createElement('span');
+                        cur.className = 'cursor';
+                        cur.id = 'cursor';
+                        lastLine.appendChild(cur);
+                        lastLine.id = 'currentLine';
+                        rebuildReferences();
+                    }
+                }
+                saveToLocalStorage();
+                lastSavedHtml = currentHtml();
+                const da = document.getElementById('displayArea');
+                if (da) requestAnimationFrame(function() { da.scrollTop = da.scrollHeight; });
+            }
+
+            // --- トークン取得 ---
+            let gisPromise = null;
+            function loadGis() {
+                if (window.google && google.accounts && google.accounts.oauth2) return Promise.resolve();
+                if (gisPromise) return gisPromise;
+                gisPromise = new Promise(function(resolve, reject) {
+                    const sc = document.createElement('script');
+                    sc.src = 'https://accounts.google.com/gsi/client';
+                    sc.async = true;
+                    sc.onload = function() { resolve(); };
+                    sc.onerror = function() { gisPromise = null; reject(new Error('GIS load failed')); };
+                    document.head.appendChild(sc);
+                });
+                return gisPromise;
+            }
+            function getToken(interactive) {
+                if (accessToken && Date.now() < tokenExpiry - 60000) return Promise.resolve(accessToken);
+                if (hasNativeDrive()) {
+                    return new Promise(function(resolve, reject) {
+                        window.__onDriveToken = function(token) {
+                            accessToken = token;
+                            tokenExpiry = Date.now() + 50 * 60 * 1000;
+                            resolve(token);
+                        };
+                        window.__onDriveTokenError = function(msg) { reject(new Error(msg || 'auth error')); };
+                        window.HandwritingAndroid.requestDriveToken();
+                    });
+                }
+                const clientId = ($('syncClientId').value || '').trim() || state.clientId;
+                if (!clientId) return Promise.reject(new Error(window.__t('syncNeedClientId')));
+                return loadGis().then(function() {
+                    return new Promise(function(resolve, reject) {
+                        const client = google.accounts.oauth2.initTokenClient({
+                            client_id: clientId,
+                            scope: SCOPE,
+                            callback: function(resp) {
+                                if (resp && resp.access_token) {
+                                    accessToken = resp.access_token;
+                                    tokenExpiry = Date.now() + (resp.expires_in || 3600) * 1000;
+                                    resolve(accessToken);
+                                } else {
+                                    reject(new Error((resp && resp.error) || 'auth error'));
+                                }
+                            },
+                            error_callback: function(err) {
+                                reject(new Error((err && (err.message || err.type)) || 'auth error'));
+                            }
+                        });
+                        client.requestAccessToken({ prompt: interactive ? '' : 'none' });
+                    });
+                });
+            }
+
+            // --- Drive API ---
+            function driveFetch(url, opts, retry) {
+                return getToken(true).then(function(token) {
+                    opts = opts || {};
+                    opts.headers = Object.assign({}, opts.headers || {}, { 'Authorization': 'Bearer ' + token });
+                    return fetch(url, opts).then(function(res) {
+                        if (res.status === 401 && !retry) {
+                            accessToken = '';
+                            tokenExpiry = 0;
+                            return driveFetch(url, opts, true);
+                        }
+                        return res;
+                    });
+                });
+            }
+            function driveJson(url, opts) {
+                return driveFetch(url, opts).then(function(res) {
+                    if (!res.ok) {
+                        return res.text().then(function(txt) {
+                            throw new Error('Drive API ' + res.status + ': ' + txt.slice(0, 200));
+                        });
+                    }
+                    return res.json();
+                });
+            }
+            function ensureFolder() {
+                if (state.folderId) return Promise.resolve(state.folderId);
+                const q = encodeURIComponent("name='" + FOLDER_NAME + "' and mimeType='application/vnd.google-apps.folder' and trashed=false");
+                return driveJson('https://www.googleapis.com/drive/v3/files?q=' + q + '&fields=files(id,name)').then(function(data) {
+                    if (data.files && data.files.length > 0) {
+                        state.folderId = data.files[0].id;
+                        persist();
+                        return state.folderId;
+                    }
+                    return driveJson('https://www.googleapis.com/drive/v3/files', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ name: FOLDER_NAME, mimeType: 'application/vnd.google-apps.folder' })
+                    }).then(function(folder) {
+                        state.folderId = folder.id;
+                        persist();
+                        return state.folderId;
+                    });
+                });
+            }
+            function displayName(fileName) {
+                return fileName.replace(/\.json$/i, '');
+            }
+            function refreshList() {
+                setStatus(window.__t('syncLoadingList'), true);
+                return ensureFolder().then(function(folderId) {
+                    const q = encodeURIComponent("'" + folderId + "' in parents and trashed=false");
+                    return driveJson('https://www.googleapis.com/drive/v3/files?q=' + q +
+                        '&fields=files(id,name,modifiedTime)&orderBy=modifiedTime desc&pageSize=100');
+                }).then(function(data) {
+                    memoList = (data.files || []).filter(function(f) { return /\.json$/i.test(f.name); });
+                    setStatus('');
+                    render();
+                });
+            }
+            function memoContent(name) {
+                return JSON.stringify({
+                    app: 'hashirigaki-memo',
+                    version: 1,
+                    name: name,
+                    updatedAt: new Date().toISOString(),
+                    html: currentHtml()
+                });
+            }
+            function uploadMemo(fileId, name) {
+                const boundary = '-------hashirigaki' + Date.now();
+                const meta = { name: name + '.json', mimeType: 'application/json' };
+                if (!fileId) {
+                    return ensureFolder().then(function(folderId) {
+                        meta.parents = [folderId];
+                        return doUpload(null, meta, name, boundary);
+                    });
+                }
+                return doUpload(fileId, meta, name, boundary);
+            }
+            function doUpload(fileId, meta, name, boundary) {
+                const body = '--' + boundary + '\r\n' +
+                    'Content-Type: application/json; charset=UTF-8\r\n\r\n' +
+                    JSON.stringify(meta) + '\r\n' +
+                    '--' + boundary + '\r\n' +
+                    'Content-Type: application/json\r\n\r\n' +
+                    memoContent(name) + '\r\n' +
+                    '--' + boundary + '--';
+                const url = fileId
+                    ? 'https://www.googleapis.com/upload/drive/v3/files/' + fileId + '?uploadType=multipart'
+                    : 'https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart';
+                return driveJson(url, {
+                    method: fileId ? 'PATCH' : 'POST',
+                    headers: { 'Content-Type': 'multipart/related; boundary=' + boundary },
+                    body: body
+                });
+            }
+            function afterSave(file, name) {
+                state.currentFileId = file.id;
+                state.currentName = name;
+                persist();
+                lastSavedHtml = currentHtml();
+                setStatus(window.__t('syncSaved') + name, true);
+                render();
+                refreshList().catch(function() { /* 一覧更新失敗は致命的でない */ });
+            }
+            function saveAs() {
+                const now = new Date();
+                const def = state.currentName || ('メモ ' + now.getFullYear() + '-' +
+                    String(now.getMonth() + 1).padStart(2, '0') + '-' + String(now.getDate()).padStart(2, '0'));
+                const name = (window.prompt(window.__t('syncPromptName'), def) || '').trim();
+                if (!name) return;
+                const existing = memoList.find(function(f) { return displayName(f.name) === name; });
+                if (existing && existing.id !== state.currentFileId) {
+                    if (!window.confirm(window.__t('syncConfirmOverwrite') + name)) return;
+                    doSave(existing.id, name);
+                } else {
+                    doSave(null, name);
+                }
+            }
+            function doSave(fileId, name) {
+                if (busy) return;
+                busy = true;
+                setStatus(window.__t('syncSaving'), true);
+                uploadMemo(fileId, name).then(function(file) {
+                    busy = false;
+                    afterSave(file, name);
+                }).catch(function(err) {
+                    busy = false;
+                    setStatus(window.__t('syncSaveFailed') + err.message, false);
+                });
+            }
+            function openMemo(file) {
+                if (busy) return;
+                if (isDirty() && !window.confirm(window.__t('syncConfirmReplace'))) return;
+                busy = true;
+                setStatus(window.__t('syncOpening'), true);
+                driveFetch('https://www.googleapis.com/drive/v3/files/' + file.id + '?alt=media')
+                    .then(function(res) {
+                        if (!res.ok) throw new Error('Drive API ' + res.status);
+                        return res.text();
+                    })
+                    .then(function(text) {
+                        busy = false;
+                        let html = text;
+                        let name = displayName(file.name);
+                        try {
+                            const data = JSON.parse(text);
+                            if (data && typeof data.html === 'string') {
+                                html = data.html;
+                                if (data.name) name = data.name;
+                            }
+                        } catch (e) { /* JSONでなければHTMLとして扱う */ }
+                        applyHtml(html);
+                        state.currentFileId = file.id;
+                        state.currentName = name;
+                        persist();
+                        setStatus(window.__t('syncOpened') + name, true);
+                        render();
+                    })
+                    .catch(function(err) {
+                        busy = false;
+                        setStatus(window.__t('syncOpenFailed') + err.message, false);
+                    });
+            }
+            function deleteMemo(file) {
+                const name = displayName(file.name);
+                if (!window.confirm(window.__t('syncConfirmDelete') + name)) return;
+                driveJson('https://www.googleapis.com/drive/v3/files/' + file.id, {
+                    method: 'PATCH',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ trashed: true })
+                }).then(function() {
+                    if (state.currentFileId === file.id) {
+                        state.currentFileId = '';
+                        state.currentName = '';
+                        persist();
+                    }
+                    setStatus(window.__t('syncDeleted') + name, true);
+                    return refreshList();
+                }).catch(function(err) {
+                    setStatus(window.__t('syncDeleteFailed') + err.message, false);
+                });
+            }
+
+            // --- 描画 ---
+            function fmtDate(iso) {
+                try {
+                    const d = new Date(iso);
+                    return d.getFullYear() + '/' + (d.getMonth() + 1) + '/' + d.getDate() + ' ' +
+                        String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+                } catch (e) { return ''; }
+            }
+            function render() {
+                const loggedInView = state.loggedIn && !!accessToken;
+                $('syncClientIdField').style.display = hasNativeDrive() ? 'none' : '';
+                if (document.activeElement !== $('syncClientId')) $('syncClientId').value = state.clientId || '';
+                $('btnSyncLogin').style.display = loggedInView ? 'none' : '';
+                $('btnSyncLogout').style.display = loggedInView ? '' : 'none';
+                $('syncMemoArea').style.display = loggedInView ? '' : 'none';
+                $('syncAccount').textContent = loggedInView && state.email
+                    ? window.__t('syncLoggedInAs') + state.email : '';
+                $('syncCurrentName').textContent = state.currentName || window.__t('syncUnsaved');
+                const listEl = $('syncMemoList');
+                listEl.innerHTML = '';
+                if (memoList.length === 0) {
+                    const div = document.createElement('div');
+                    div.className = 'voice-note';
+                    div.textContent = window.__t('syncListEmpty');
+                    listEl.appendChild(div);
+                }
+                memoList.forEach(function(file) {
+                    const item = document.createElement('div');
+                    item.className = 'sync-memo-item' + (file.id === state.currentFileId ? ' current' : '');
+                    const nameEl = document.createElement('span');
+                    nameEl.className = 'sync-memo-name';
+                    nameEl.textContent = displayName(file.name);
+                    nameEl.title = displayName(file.name);
+                    const dateEl = document.createElement('span');
+                    dateEl.className = 'sync-memo-date';
+                    dateEl.textContent = fmtDate(file.modifiedTime);
+                    const openBtn = document.createElement('button');
+                    openBtn.className = 'sync-memo-btn';
+                    openBtn.textContent = window.__t('syncOpen');
+                    openBtn.addEventListener('click', function() { openMemo(file); });
+                    const delBtn = document.createElement('button');
+                    delBtn.className = 'sync-memo-btn danger';
+                    delBtn.textContent = window.__t('syncDelete');
+                    delBtn.addEventListener('click', function() { deleteMemo(file); });
+                    item.appendChild(nameEl);
+                    item.appendChild(dateEl);
+                    item.appendChild(openBtn);
+                    item.appendChild(delBtn);
+                    listEl.appendChild(item);
+                });
+            }
+            window.__renderSync = render;
+
+            function afterLogin() {
+                return driveJson('https://www.googleapis.com/drive/v3/about?fields=user(emailAddress,displayName)')
+                    .then(function(data) {
+                        state.email = (data.user && data.user.emailAddress) || '';
+                        state.loggedIn = true;
+                        persist();
+                        render();
+                        return refreshList();
+                    });
+            }
+            window.__onSyncTabShown = function() {
+                render();
+                if (state.loggedIn && !accessToken) {
+                    // 前回ログイン済みなら無言で再接続を試みる
+                    getToken(false).then(function() {
+                        return afterLogin();
+                    }).catch(function() {
+                        setStatus(window.__t('syncTokenExpired'), false);
+                        render();
+                    });
+                } else if (state.loggedIn && accessToken && memoList.length === 0) {
+                    refreshList().catch(function(err) { setStatus(err.message, false); });
+                }
+            };
+
+            // --- ボタン配線 ---
+            $('syncClientId').addEventListener('change', function() {
+                state.clientId = $('syncClientId').value.trim();
+                persist();
+            });
+            $('btnSyncLogin').addEventListener('click', function() {
+                if (!hasNativeDrive()) {
+                    state.clientId = $('syncClientId').value.trim();
+                    persist();
+                    if (!state.clientId) { setStatus(window.__t('syncNeedClientId'), false); return; }
+                }
+                setStatus(window.__t('syncLoggingIn'), true);
+                getToken(true).then(function() {
+                    return afterLogin();
+                }).then(function() {
+                    setStatus('');
+                }).catch(function(err) {
+                    setStatus(window.__t('syncLoginFailed') + err.message, false);
+                    render();
+                });
+            });
+            $('btnSyncLogout').addEventListener('click', function() {
+                if (accessToken && window.google && google.accounts && google.accounts.oauth2 && google.accounts.oauth2.revoke) {
+                    try { google.accounts.oauth2.revoke(accessToken, function() {}); } catch (e) { /* ignore */ }
+                }
+                accessToken = '';
+                tokenExpiry = 0;
+                state.loggedIn = false;
+                state.email = '';
+                memoList = [];
+                persist();
+                setStatus('');
+                render();
+            });
+            $('btnSyncSave').addEventListener('click', function() {
+                if (state.currentFileId) doSave(state.currentFileId, state.currentName);
+                else saveAs();
+            });
+            $('btnSyncSaveAs').addEventListener('click', saveAs);
+            $('btnSyncNew').addEventListener('click', function() {
+                if (isDirty() && !window.confirm(window.__t('syncConfirmNew'))) return;
+                const zc = document.getElementById('zoomContainer');
+                zc.innerHTML = '<div class="line" id="currentLine"><span class="cursor" id="cursor"></span></div>';
+                rebuildReferences();
+                saveToLocalStorage();
+                state.currentFileId = '';
+                state.currentName = '';
+                persist();
+                lastSavedHtml = currentHtml();
+                setStatus('');
+                render();
+            });
+            $('btnSyncRefresh').addEventListener('click', function() {
+                refreshList().catch(function(err) { setStatus(err.message, false); });
+            });
+
+            render();
+        })();
 
         // テーマ切替
         const THEME_LS_KEY = 'hashirigaki-theme';
