@@ -138,10 +138,11 @@
 
         .settings-panel {
             background: #ffffff;
-            border-radius: 12px;
-            padding: 24px;
-            width: 300px;
-            box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+            padding: 20px;
+            width: 100%;
+            height: 100%;
+            box-sizing: border-box;
+            position: relative;
         }
 
         .settings-title {
@@ -235,6 +236,51 @@
 
         .settings-close:active {
             background: #e94560;
+        }
+
+        .settings-close-x {
+            position: absolute;
+            top: 8px;
+            right: 10px;
+            width: 44px;
+            height: 44px;
+            font-size: 24px;
+            line-height: 1;
+            background: transparent;
+            border: none;
+            border-radius: 8px;
+            color: inherit;
+            cursor: pointer;
+            z-index: 2;
+        }
+        .settings-close-x:active {
+            background: rgba(128,128,128,.25);
+        }
+        .settings-title {
+            padding-right: 52px;
+        }
+        .sync-memo-thumb {
+            width: 96px;
+            height: 72px;
+            object-fit: cover;
+            object-position: top left;
+            border: 1px solid rgba(128,128,128,.35);
+            border-radius: 4px;
+            background: #f4f4f4;
+            flex: none;
+            cursor: pointer;
+        }
+        .sync-memo-meta {
+            flex: 1;
+            min-width: 0;
+        }
+        .sync-memo-meta .sync-memo-name {
+            display: block;
+            cursor: pointer;
+        }
+        .sync-memo-meta .sync-memo-date {
+            display: block;
+            margin-top: 2px;
         }
 
         /* === フルスクリーン === */
@@ -583,7 +629,6 @@
 
         /* === 設定タブ === */
         .settings-panel {
-            max-height: 90vh;
             overflow-y: auto;
         }
         .settings-tabs {
@@ -867,6 +912,7 @@
 
     <div class="settings-overlay" id="settingsOverlay">
         <div class="settings-panel">
+            <button class="settings-close-x" id="btnCloseSettings" aria-label="閉じる">✕</button>
             <div class="settings-title" id="settingsTitle">設定</div>
             <div class="settings-tabs">
                 <button class="settings-tab active" id="tabBasic">基本設定</button>
@@ -941,9 +987,6 @@
                 </div>
             </div>
             <div class="settings-pane" id="paneSync" style="display:none;">
-                <div class="voice-field">
-                    <div class="voice-note" id="syncNote" style="font-size:12px;">Googleドライブ内の専用フォルダ「走り書きメモ」にメモを保存し、端末間で開いたり保存したりできます。アクセスできるのはこのアプリが作成したファイルだけです。</div>
-                </div>
                 <div class="voice-field" id="syncClientIdField">
                     <span class="voice-label" id="lblSyncClientId">OAuthクライアントID</span>
                     <input type="text" class="settings-input settings-input-wide" id="syncClientId" placeholder="xxxx.apps.googleusercontent.com" autocomplete="off" autocapitalize="off">
@@ -972,8 +1015,6 @@
                 </div>
                 <div class="voice-test-status" id="syncStatus"></div>
             </div>
-            <button class="settings-close" id="btnCloseSettings">閉じる</button>
-            <button class="settings-close" id="btnClearMemo" style="margin-top:8px; background:#e94560;">メモをクリア</button>
         </div>
     </div>
 
@@ -1197,11 +1238,11 @@ const MAX_HISTORY = 100;
                 settingsTitle: 'settingsTitle', tabBasic: 'tabBasic', tabVoice: 'tabVoice',
                 lblAutoTime: 'lblAutoTime', unitSec: 'unitSec', lblPropMargin: 'lblPropMargin',
                 lblCharRes: 'lblCharRes', lblTomehane: 'lblTomehane', lblBrushWidth: 'lblBrushWidth',
-                lblUiLang: 'lblUiLang', btnCloseSettings: 'btnCloseSettings', btnClearMemo: 'btnClearMemo',
+                lblUiLang: 'lblUiLang',
                 voiceNote: 'voiceNote', lblVoiceLang: 'lblVoiceLang', btnVoiceTest: 'btnVoiceTest',
                 voiceLangNote: 'voiceLangNote', lblCanvasL: 'lblCanvasL', lblCanvasR: 'lblCanvasR',
                 guideTextA: 'guideA', guideTextB: 'guideB',
-                tabSync: 'tabSync', syncNote: 'syncNote', lblSyncClientId: 'lblSyncClientId',
+                tabSync: 'tabSync', lblSyncClientId: 'lblSyncClientId',
                 syncClientIdNote: 'syncClientIdNote', btnSyncLogin: 'btnSyncLogin', btnSyncLogout: 'btnSyncLogout',
                 lblSyncCurrent: 'lblSyncCurrent', btnSyncSave: 'btnSyncSave', btnSyncSaveAs: 'btnSyncSaveAs',
                 btnSyncNew: 'btnSyncNew', btnSyncRefresh: 'btnSyncRefresh', lblSyncList: 'lblSyncList'
@@ -2634,6 +2675,7 @@ document.getElementById('btnRedo').addEventListener('click', redo);
             let accessToken = '';
             let tokenExpiry = 0;
             let memoList = [];
+            const thumbCache = {}; // fileId -> {modifiedTime, thumb}
             let lastSavedHtml = null; // null=未保存基準なし（内容があれば未保存扱い）
             let busy = false;
 
@@ -2782,6 +2824,29 @@ document.getElementById('btnRedo').addEventListener('click', redo);
                     });
                 });
             }
+            // 一覧のサムネイルを各メモファイルから読み込む（キャッシュあり）
+            function loadThumbnails() {
+                memoList.forEach(function(file) {
+                    const cached = thumbCache[file.id];
+                    if (cached && cached.modifiedTime === file.modifiedTime) return;
+                    driveFetch('https://www.googleapis.com/drive/v3/files/' + file.id + '?alt=media')
+                        .then(function(res) {
+                            if (!res.ok) throw new Error('Drive API ' + res.status);
+                            return res.text();
+                        })
+                        .then(function(text) {
+                            let thumb = '';
+                            try {
+                                const data = JSON.parse(text);
+                                if (data && typeof data.thumbnail === 'string') thumb = data.thumbnail;
+                            } catch (e) { /* サムネイルなし */ }
+                            thumbCache[file.id] = { modifiedTime: file.modifiedTime, thumb: thumb };
+                            const img = document.querySelector('img.sync-memo-thumb[data-file-id="' + file.id + '"]');
+                            if (img && thumb) img.src = thumb;
+                        })
+                        .catch(function() { /* サムネイル取得失敗は無視 */ });
+                });
+            }
             function displayName(fileName) {
                 return fileName.replace(/\.json$/i, '');
             }
@@ -2795,35 +2860,59 @@ document.getElementById('btnRedo').addEventListener('click', redo);
                     memoList = (data.files || []).filter(function(f) { return /\.json$/i.test(f.name); });
                     setStatus('');
                     render();
+                    loadThumbnails();
                 });
             }
-            function memoContent(name) {
+            // 先頭ページのスクリーンショットをサムネイル化する（幅320px JPEG）
+            function makeThumbnail() {
+                try {
+                    if (!hasContent()) return '';
+                    if (typeof captureDisplayArea !== 'function') return '';
+                    const cap = captureDisplayArea();
+                    if (!cap || !cap.width || !cap.height) return '';
+                    const srcH = Math.min(cap.height, Math.round(cap.width * 0.75));
+                    const tw = 320;
+                    const th = Math.max(1, Math.round(tw * srcH / cap.width));
+                    const tc = document.createElement('canvas');
+                    tc.width = tw;
+                    tc.height = th;
+                    const tctx = tc.getContext('2d');
+                    tctx.fillStyle = '#ffffff';
+                    tctx.fillRect(0, 0, tw, th);
+                    tctx.drawImage(cap, 0, 0, cap.width, srcH, 0, 0, tw, th);
+                    return tc.toDataURL('image/jpeg', 0.72);
+                } catch (e) {
+                    return '';
+                }
+            }
+            function memoContent(name, thumbnail) {
                 return JSON.stringify({
                     app: 'hashirigaki-memo',
                     version: 1,
                     name: name,
                     updatedAt: new Date().toISOString(),
-                    html: currentHtml()
+                    html: currentHtml(),
+                    thumbnail: thumbnail || ''
                 });
             }
-            function uploadMemo(fileId, name) {
+            function uploadMemo(fileId, name, thumbnail) {
                 const boundary = '-------hashirigaki' + Date.now();
                 const meta = { name: name + '.json', mimeType: 'application/json' };
                 if (!fileId) {
                     return ensureFolder().then(function(folderId) {
                         meta.parents = [folderId];
-                        return doUpload(null, meta, name, boundary);
+                        return doUpload(null, meta, name, boundary, thumbnail);
                     });
                 }
-                return doUpload(fileId, meta, name, boundary);
+                return doUpload(fileId, meta, name, boundary, thumbnail);
             }
-            function doUpload(fileId, meta, name, boundary) {
+            function doUpload(fileId, meta, name, boundary, thumbnail) {
                 const body = '--' + boundary + '\r\n' +
                     'Content-Type: application/json; charset=UTF-8\r\n\r\n' +
                     JSON.stringify(meta) + '\r\n' +
                     '--' + boundary + '\r\n' +
                     'Content-Type: application/json\r\n\r\n' +
-                    memoContent(name) + '\r\n' +
+                    memoContent(name, thumbnail) + '\r\n' +
                     '--' + boundary + '--';
                 const url = fileId
                     ? 'https://www.googleapis.com/upload/drive/v3/files/' + fileId + '?uploadType=multipart'
@@ -2843,10 +2932,16 @@ document.getElementById('btnRedo').addEventListener('click', redo);
                 render();
                 refreshList().catch(function() { /* 一覧更新失敗は致命的でない */ });
             }
-            function saveAs() {
+            function defaultMemoName() {
                 const now = new Date();
-                const def = state.currentName || ('メモ ' + now.getFullYear() + '-' +
-                    String(now.getMonth() + 1).padStart(2, '0') + '-' + String(now.getDate()).padStart(2, '0'));
+                return now.getFullYear() + '-' +
+                    String(now.getMonth() + 1).padStart(2, '0') + '-' +
+                    String(now.getDate()).padStart(2, '0') + '_' +
+                    String(now.getHours()).padStart(2, '0') +
+                    String(now.getMinutes()).padStart(2, '0');
+            }
+            function saveAs() {
+                const def = state.currentName || defaultMemoName();
                 const name = (window.prompt(window.__t('syncPromptName'), def) || '').trim();
                 if (!name) return;
                 const existing = memoList.find(function(f) { return displayName(f.name) === name; });
@@ -2861,8 +2956,10 @@ document.getElementById('btnRedo').addEventListener('click', redo);
                 if (busy) return;
                 busy = true;
                 setStatus(window.__t('syncSaving'), true);
-                uploadMemo(fileId, name).then(function(file) {
+                const thumbnail = makeThumbnail();
+                uploadMemo(fileId, name, thumbnail).then(function(file) {
                     busy = false;
+                    if (thumbnail) thumbCache[file.id] = { modifiedTime: file.modifiedTime || '', thumb: thumbnail };
                     afterSave(file, name);
                 }).catch(function(err) {
                     busy = false;
@@ -2888,6 +2985,9 @@ document.getElementById('btnRedo').addEventListener('click', redo);
                             if (data && typeof data.html === 'string') {
                                 html = data.html;
                                 if (data.name) name = data.name;
+                                if (typeof data.thumbnail === 'string' && data.thumbnail) {
+                                    thumbCache[file.id] = { modifiedTime: file.modifiedTime, thumb: data.thumbnail };
+                                }
                             }
                         } catch (e) { /* JSONでなければHTMLとして扱う */ }
                         applyHtml(html);
@@ -2951,13 +3051,25 @@ document.getElementById('btnRedo').addEventListener('click', redo);
                 memoList.forEach(function(file) {
                     const item = document.createElement('div');
                     item.className = 'sync-memo-item' + (file.id === state.currentFileId ? ' current' : '');
+                    const img = document.createElement('img');
+                    img.className = 'sync-memo-thumb';
+                    img.setAttribute('data-file-id', file.id);
+                    img.alt = '';
+                    const cached = thumbCache[file.id];
+                    img.src = (cached && cached.thumb) ? cached.thumb : 'data:image/gif;base64,R0lGODlhAQABAAAAACw=';
+                    img.addEventListener('click', function() { openMemo(file); });
+                    const meta = document.createElement('div');
+                    meta.className = 'sync-memo-meta';
                     const nameEl = document.createElement('span');
                     nameEl.className = 'sync-memo-name';
                     nameEl.textContent = displayName(file.name);
                     nameEl.title = displayName(file.name);
+                    nameEl.addEventListener('click', function() { openMemo(file); });
                     const dateEl = document.createElement('span');
                     dateEl.className = 'sync-memo-date';
                     dateEl.textContent = fmtDate(file.modifiedTime);
+                    meta.appendChild(nameEl);
+                    meta.appendChild(dateEl);
                     const openBtn = document.createElement('button');
                     openBtn.className = 'sync-memo-btn';
                     openBtn.textContent = window.__t('syncOpen');
@@ -2966,8 +3078,8 @@ document.getElementById('btnRedo').addEventListener('click', redo);
                     delBtn.className = 'sync-memo-btn danger';
                     delBtn.textContent = window.__t('syncDelete');
                     delBtn.addEventListener('click', function() { deleteMemo(file); });
-                    item.appendChild(nameEl);
-                    item.appendChild(dateEl);
+                    item.appendChild(img);
+                    item.appendChild(meta);
                     item.appendChild(openBtn);
                     item.appendChild(delBtn);
                     listEl.appendChild(item);
@@ -3157,15 +3269,6 @@ document.getElementById('btnRedo').addEventListener('click', redo);
             }
         });
 
-        // メモをクリア
-        document.getElementById('btnClearMemo').addEventListener('click', function() {
-            if (!confirm(t('confirmClear'))) return;
-            const zc = document.getElementById('zoomContainer');
-            zc.innerHTML = '<div class="line" id="currentLine"><span class="cursor" id="cursor"></span></div>';
-            rebuildReferences();
-            localStorage.removeItem(LS_KEY);
-            settingsOverlay.classList.remove('show');
-        });
 
         // フルスクリーン（ハンドラはIIFE内に移動）
         document.body.addEventListener('touchmove', function(e) {
