@@ -1,5 +1,6 @@
 package com.pluteus.handwriting
 
+import android.app.Activity
 import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -17,6 +18,7 @@ import android.webkit.WebResourceResponse
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.activity.OnBackPressedCallback
+import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
@@ -24,15 +26,26 @@ import androidx.webkit.WebViewAssetLoader
 import com.google.android.gms.ads.AdRequest
 import com.google.android.gms.ads.AdView
 import com.google.android.gms.ads.MobileAds
+import com.google.android.gms.auth.api.identity.AuthorizationRequest
+import com.google.android.gms.auth.api.identity.Identity
+import com.google.android.gms.common.api.Scope
 import org.json.JSONObject
 import java.util.Locale
 
 /**
  * 走り書きメモ Android版。
  * 本体はPWA版（index.html）をWebViewAssetLoader経由でそのまま表示し、
- * 音声入力だけAndroid標準のSpeechRecognizerに橋渡しする。
+ * 音声入力はAndroid標準のSpeechRecognizerに橋渡しする。
  * Web側は window.HandwritingAndroid.startSpeech() を呼び、
  * 結果は window.__onNativeSpeechResult(text) 等のコールバックで受け取る。
+ *
+ * Googleドライブ同期の認証もネイティブ側で担う（WebView内ではGoogleの
+ * OAuth画面がブロックされるため）。Web側が
+ * window.HandwritingAndroid.requestDriveToken() を呼ぶと、Identity
+ * Authorization APIで drive.file スコープのアクセストークンを取得し、
+ * window.__onDriveToken(token) / __onDriveTokenError(msg) で返す。
+ * 利用にはGoogle CloudプロジェクトにAndroid用OAuthクライアント
+ * （パッケージ名 com.pluteus.handwriting + 署名SHA-1）の登録が必要。
  */
 class MainActivity : AppCompatActivity() {
 
@@ -54,6 +67,23 @@ class MainActivity : AppCompatActivity() {
 
     private var pendingLang: String? = null
 
+    private val driveAuthLauncher =
+        registerForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { result ->
+            if (result.resultCode == Activity.RESULT_OK && result.data != null) {
+                try {
+                    val authResult = Identity.getAuthorizationClient(this)
+                        .getAuthorizationResultFromIntent(result.data!!)
+                    val token = authResult.accessToken
+                    if (token != null) jsDriveToken(token)
+                    else jsDriveError("アクセストークンを取得できませんでした。")
+                } catch (e: Exception) {
+                    jsDriveError("Google認証に失敗しました: " + e.message)
+                }
+            } else {
+                jsDriveError("Google認証がキャンセルされました。")
+            }
+        }
+
     inner class SpeechBridge {
         @JavascriptInterface
         fun startSpeech() {
@@ -66,6 +96,11 @@ class MainActivity : AppCompatActivity() {
                 pendingLang = lang?.trim() ?: ""
                 startSpeechInternal()
             }
+        }
+
+        @JavascriptInterface
+        fun requestDriveToken() {
+            mainHandler.post { requestDriveTokenInternal() }
         }
 
         @JavascriptInterface
@@ -136,6 +171,50 @@ class MainActivity : AppCompatActivity() {
                 }
             }
         })
+    }
+
+    private fun requestDriveTokenInternal() {
+        val request = AuthorizationRequest.builder()
+            .setRequestedScopes(listOf(Scope("https://www.googleapis.com/auth/drive.file")))
+            .build()
+        Identity.getAuthorizationClient(this).authorize(request)
+            .addOnSuccessListener { result ->
+                if (result.hasResolution()) {
+                    val pendingIntent = result.pendingIntent
+                    if (pendingIntent != null) {
+                        try {
+                            driveAuthLauncher.launch(
+                                IntentSenderRequest.Builder(pendingIntent.intentSender).build()
+                            )
+                        } catch (e: Exception) {
+                            jsDriveError("Google認証画面を開けませんでした。")
+                        }
+                    } else {
+                        jsDriveError("Google認証画面を開けませんでした。")
+                    }
+                } else {
+                    val token = result.accessToken
+                    if (token != null) jsDriveToken(token)
+                    else jsDriveError("アクセストークンを取得できませんでした。")
+                }
+            }
+            .addOnFailureListener { e ->
+                jsDriveError("Google認証に失敗しました: " + e.message)
+            }
+    }
+
+    private fun jsDriveToken(token: String) {
+        webView.evaluateJavascript(
+            "window.__onDriveToken && window.__onDriveToken(" + JSONObject.quote(token) + ");",
+            null
+        )
+    }
+
+    private fun jsDriveError(message: String) {
+        webView.evaluateJavascript(
+            "window.__onDriveTokenError && window.__onDriveTokenError(" + JSONObject.quote(message) + ");",
+            null
+        )
     }
 
     private fun startSpeechInternal() {
