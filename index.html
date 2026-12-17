@@ -283,6 +283,59 @@
             margin-top: 2px;
         }
 
+        /* === 横向きレイアウト（2本指ツイストで切替） === */
+        body.layout-landscape {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) 28px var(--right-w, 340px);
+            grid-template-rows: auto minmax(0, 1fr) auto auto auto;
+            grid-template-areas:
+                "toolbar divider input"
+                "display divider input"
+                "kb divider input"
+                "voice divider input"
+                "guide divider input";
+        }
+        body.layout-landscape .toolbar { grid-area: toolbar; min-width: 0; }
+        body.layout-landscape .display-area {
+            grid-area: display;
+            height: auto !important;
+            min-height: 0;
+            min-width: 0;
+        }
+        body.layout-landscape .divider-slider {
+            grid-area: divider;
+            width: 28px;
+            height: auto;
+            cursor: ew-resize;
+            border-top: none;
+            border-bottom: none;
+            border-left: 1px solid #cccccc;
+            border-right: 1px solid #cccccc;
+        }
+        body.layout-landscape .divider-slider::before {
+            width: 4px;
+            height: 40px;
+            box-shadow: -5px 0 0 #aaaaaa, 5px 0 0 #aaaaaa;
+        }
+        body.layout-landscape .divider-zoom-label {
+            right: auto;
+            left: 50%;
+            bottom: 8px;
+            transform: translateX(-50%);
+        }
+        body.layout-landscape .keyboard-input-bar { grid-area: kb; min-width: 0; }
+        body.layout-landscape .voice-status { grid-area: voice; min-width: 0; }
+        body.layout-landscape .guide-text { grid-area: guide; min-width: 0; }
+        body.layout-landscape .input-area {
+            grid-area: input;
+            flex-direction: column;
+            width: auto;
+            height: 100%;
+            min-height: 0;
+            min-width: 0;
+        }
+        body.layout-landscape .buttons { flex-direction: row; }
+
         /* === フルスクリーン === */
         body.fullscreen .toolbar {
             display: none;
@@ -916,6 +969,7 @@
             <div class="settings-title" id="settingsTitle">設定</div>
             <div class="settings-tabs">
                 <button class="settings-tab active" id="tabBasic">基本設定</button>
+                <button class="settings-tab" id="tabUi">UI</button>
                 <button class="settings-tab" id="tabVoice">音声入力</button>
                 <button class="settings-tab" id="tabSync">同期</button>
             </div>
@@ -955,13 +1009,31 @@
                     <span class="settings-unit">px</span>
                 </div>
             </div>
+            </div>
+            <div class="settings-pane" id="paneUi" style="display:none;">
             <div class="settings-row">
-                <span class="settings-label" id="lblUiLang">UI言語</span>
+                <span class="settings-label" id="lblTheme">テーマ</span>
+                <div>
+                    <select class="settings-input settings-input-wide" id="settingTheme">
+                        <option value="system" id="themeSystemOpt">システム</option>
+                        <option value="light" id="themeLightOpt">ライト</option>
+                        <option value="dark" id="themeDarkOpt">ダーク</option>
+                    </select>
+                </div>
+            </div>
+            <div class="settings-row">
+                <span class="settings-label" id="lblUiLang">表示言語</span>
                 <div>
                     <select class="settings-input settings-input-wide" id="settingUiLang">
                         <option value="">システムの言語</option>
                         <option value="ja">日本語</option>
                         <option value="en">English</option>
+                        <option value="zh">中文（简体）</option>
+                        <option value="ko">한국어</option>
+                        <option value="es">Español</option>
+                        <option value="fr">Français</option>
+                        <option value="de">Deutsch</option>
+                        <option value="pt">Português</option>
                     </select>
                 </div>
             </div>
@@ -973,11 +1045,24 @@
                 <div class="voice-field">
                     <span class="voice-label" id="lblVoiceLang">言語</span>
                     <select class="settings-input settings-input-wide" id="voiceLang">
+                        <option value="" id="voiceLangAutoOpt">システムの言語</option>
                         <option value="ja-JP">日本語</option>
                         <option value="en-US">English (US)</option>
+                        <option value="en-GB">English (UK)</option>
                         <option value="zh-CN">中文（简体）</option>
+                        <option value="zh-TW">中文（繁體）</option>
                         <option value="ko-KR">한국어</option>
-                        <option value="" id="voiceLangAutoOpt">端末の既定（自動）</option>
+                        <option value="es-ES">Español</option>
+                        <option value="fr-FR">Français</option>
+                        <option value="de-DE">Deutsch</option>
+                        <option value="pt-BR">Português (Brasil)</option>
+                        <option value="it-IT">Italiano</option>
+                        <option value="ru-RU">Русский</option>
+                        <option value="hi-IN">हिन्दी</option>
+                        <option value="id-ID">Bahasa Indonesia</option>
+                        <option value="vi-VN">Tiếng Việt</option>
+                        <option value="th-TH">ไทย</option>
+                        <option value="ar-SA">العربية</option>
                     </select>
                     <div class="voice-note" id="voiceLangNote">音声認識に使う言語です。日本語の声がローマ字で書き取られてしまう場合は「日本語」を選んでください。</div>
                 </div>
@@ -1007,6 +1092,16 @@
                         <button class="voice-test-btn sync-btn" id="btnSyncSaveAs">名前を付けて保存</button>
                         <button class="voice-test-btn sync-btn" id="btnSyncNew">新規メモ</button>
                         <button class="voice-test-btn sync-btn" id="btnSyncRefresh">一覧を更新</button>
+                    </div>
+                    <div class="settings-row">
+                        <span class="settings-label" id="lblAutoSave">自動保存・共同編集</span>
+                        <label class="settings-toggle">
+                            <input type="checkbox" id="syncAutoSave" checked>
+                            <span class="toggle-slider"></span>
+                        </label>
+                    </div>
+                    <div class="voice-field">
+                        <div class="voice-note" id="autoSaveNote" style="font-size:12px;">開いているメモを編集の数秒後に自動保存し、他の端末での変更も自動で取り込みます。</div>
                     </div>
                     <div class="voice-field">
                         <span class="voice-label" id="lblSyncList">ドライブのメモ一覧</span>
@@ -1125,20 +1220,25 @@ const MAX_HISTORY = 100;
         const UI_LANG_LS_KEY = 'hashirigaki-ui-lang-v1';
         let uiLangPref = '';
         try { uiLangPref = localStorage.getItem(UI_LANG_LS_KEY) || ''; } catch (e) { uiLangPref = ''; }
+        const UI_LANGS = ['ja', 'en', 'zh', 'ko', 'es', 'fr', 'de', 'pt'];
         function effectiveUiLang() {
-            if (uiLangPref === 'ja' || uiLangPref === 'en') return uiLangPref;
+            if (UI_LANGS.indexOf(uiLangPref) >= 0) return uiLangPref;
             const nav = (navigator.language || 'ja').toLowerCase();
-            return nav.indexOf('ja') === 0 ? 'ja' : 'en';
+            for (let i = 0; i < UI_LANGS.length; i++) {
+                if (nav.indexOf(UI_LANGS[i]) === 0) return UI_LANGS[i];
+            }
+            return 'en';
         }
         const I18N = {
             ja: {
-                settingsTitle: '設定', tabBasic: '基本設定', tabVoice: '音声入力',
+                settingsTitle: '設定', tabBasic: '基本設定', tabUi: 'UI', tabVoice: '音声入力',
+                lblTheme: 'テーマ', themeSystem: 'システム', themeLight: 'ライト', themeDark: 'ダーク',
                 lblAutoTime: '自動確定時間', unitSec: '秒', lblPropMargin: 'プロポーショナル余白',
                 lblCharRes: '文字解像度', lblTomehane: 'とめ・はね・はらい', lblBrushWidth: '文字の太さ',
-                lblUiLang: 'UI言語', uiLangSystem: 'システムの言語',
+                lblUiLang: '表示言語', uiLangSystem: 'システムの言語',
                 btnCloseSettings: '閉じる', btnClearMemo: 'メモをクリア',
                 voiceNote: 'OS標準の音声認識を使います（ChromeではGoogleの音声入力、SafariではAppleのディクテーション）。APIキーは不要です。対応していないブラウザでは使えません。キーボードアプリのマイクボタン（Gboardなど）からも入力できます。',
-                lblVoiceLang: '言語', voiceLangAuto: '端末の既定（自動）', btnVoiceTest: '対応チェック',
+                lblVoiceLang: '言語', voiceLangAuto: 'システムの言語', btnVoiceTest: '対応チェック',
                 voiceLangNote: '音声認識に使う言語です。日本語の声がローマ字で書き取られてしまう場合は「日本語」を選んでください。',
                 kbPlaceholder: 'キーボード入力：打った文字がカーソル位置に入ります',
                 lblCanvasL: '左', lblCanvasR: '右',
@@ -1176,16 +1276,22 @@ const MAX_HISTORY = 100;
                 syncDeleted: '削除しました: ', syncDeleteFailed: '削除に失敗しました: ',
                 syncPromptName: 'メモの名前を入力してください',
                 syncConfirmOverwrite: '同じ名前のメモがあります。上書きしますか？: ',
-                syncTokenExpired: 'ログインの有効期限が切れました。再度ログインしてください。'
+                syncTokenExpired: 'ログインの有効期限が切れました。再度ログインしてください。',
+                lblAutoSave: '自動保存・共同編集',
+                autoSaveNote: '開いているメモを編集の数秒後に自動保存し、他の端末での変更も自動で取り込みます。',
+                syncAutoSaved: '自動保存しました: ',
+                syncRemoteUpdated: '他の端末の変更を取り込みました: ',
+                syncConflictSaved: '競合したため、こちらの内容を別メモとして保存しました: '
             },
             en: {
-                settingsTitle: 'Settings', tabBasic: 'Basic', tabVoice: 'Voice input',
+                settingsTitle: 'Settings', tabBasic: 'Basic', tabUi: 'UI', tabVoice: 'Voice input',
+                lblTheme: 'Theme', themeSystem: 'System', themeLight: 'Light', themeDark: 'Dark',
                 lblAutoTime: 'Auto-finalize time', unitSec: 'sec', lblPropMargin: 'Proportional margin',
                 lblCharRes: 'Character resolution', lblTomehane: 'Tome / Hane / Harai', lblBrushWidth: 'Stroke width',
-                lblUiLang: 'UI language', uiLangSystem: 'System language',
+                lblUiLang: 'Display language', uiLangSystem: 'System language',
                 btnCloseSettings: 'Close', btnClearMemo: 'Clear memo',
                 voiceNote: 'Uses the OS standard speech recognition (Google voice input on Chrome, Apple dictation on Safari). No API key is required. It is not available in unsupported browsers. You can also input via your keyboard app\'s mic button (e.g. Gboard).',
-                lblVoiceLang: 'Language', voiceLangAuto: 'Device default (Auto)', btnVoiceTest: 'Check support',
+                lblVoiceLang: 'Language', voiceLangAuto: 'System language', btnVoiceTest: 'Check support',
                 voiceLangNote: 'Language used for speech recognition. If Japanese speech is transcribed in romaji, choose Japanese.',
                 kbPlaceholder: 'Keyboard input: typed characters are inserted at the cursor',
                 lblCanvasL: 'Left', lblCanvasR: 'Right',
@@ -1223,8 +1329,19 @@ const MAX_HISTORY = 100;
                 syncDeleted: 'Deleted: ', syncDeleteFailed: 'Delete failed: ',
                 syncPromptName: 'Enter a memo name',
                 syncConfirmOverwrite: 'A memo with this name already exists. Overwrite it?: ',
-                syncTokenExpired: 'Your session expired. Please sign in again.'
-            }
+                syncTokenExpired: 'Your session expired. Please sign in again.',
+                lblAutoSave: 'Auto-save & co-editing',
+                autoSaveNote: 'The open memo is auto-saved a few seconds after editing, and changes from other devices are pulled in automatically.',
+                syncAutoSaved: 'Auto-saved: ',
+                syncRemoteUpdated: 'Pulled in changes from another device: ',
+                syncConflictSaved: 'Conflict: your version was saved as a separate memo: '
+            },
+            zh: {"settingsTitle": "设置", "tabBasic": "基本", "tabUi": "界面", "tabVoice": "语音输入", "lblTheme": "主题", "themeSystem": "系统", "themeLight": "浅色", "themeDark": "深色", "lblAutoTime": "自动确认时间", "unitSec": "秒", "lblPropMargin": "比例边距", "lblCharRes": "文字分辨率", "lblTomehane": "顿笔/提笔/扫笔", "lblBrushWidth": "笔画粗细", "lblUiLang": "显示语言", "uiLangSystem": "系统语言", "voiceNote": "使用系统自带的语音识别（Chrome 为 Google 语音输入，Safari 为 Apple 听写）。无需 API 密钥。不支持的浏览器无法使用。也可以通过键盘应用的麦克风按钮（如 Gboard）输入。", "lblVoiceLang": "语言", "voiceLangAuto": "系统语言", "btnVoiceTest": "检查支持", "voiceLangNote": "语音识别使用的语言。如果日语被转写成罗马字，请选择日语。", "kbPlaceholder": "键盘输入：输入的文字会插入到光标处", "lblCanvasL": "左", "lblCanvasR": "右", "guideA": "在一边书写，在另一边书写即确认 / ", "guideB": " 秒自动确认", "titleSelectAll": "全选", "titleTheme": "切换主题", "titleHelp": "帮助", "shareFallback": "无法使用分享功能，已改为下载图片。请手动上传到 Google Keep。", "vTestAndroid": "支持 Android 语音识别。直接点 🎤 按钮即可使用。", "vTestBrowser": "此浏览器支持系统语音识别。直接点 🎤 按钮即可使用。", "vTestNone": "此浏览器不支持系统语音识别（SpeechRecognition）。请使用 Chrome 或 Safari。也可以通过键盘应用的麦克风按钮输入。", "vListening": "正在聆听… 说完后会自动输入（点 🎤 也可停止）。", "vErrGeneric": "语音识别出错。", "vErrStart": "无法启动系统语音识别。", "vNotSupported": "此浏览器不支持系统语音识别。请使用 Chrome 或 Safari，或通过键盘应用的麦克风按钮输入。", "vErrMic": "麦克风未获许可。请检查浏览器设置。", "vErrNoSpeech": "未能识别语音。", "vErrPrefix": "语音识别出错：", "tabSync": "同步", "lblSyncClientId": "OAuth 客户端 ID", "syncClientIdNote": "已内置客户端 ID。仅当想使用自己的 Google Cloud 项目时才需要改成其他 ID。", "btnSyncLogin": "使用 Google 登录", "btnSyncLogout": "退出登录", "lblSyncCurrent": "当前备忘录", "btnSyncSave": "保存", "btnSyncSaveAs": "另存为", "btnSyncNew": "新建备忘录", "btnSyncRefresh": "刷新列表", "lblSyncList": "云端硬盘中的备忘录", "syncUnsaved": "（未保存）", "syncLoggedInAs": "已登录：", "syncNeedClientId": "请输入客户端 ID。", "syncLoggingIn": "正在登录…", "syncLoginFailed": "登录失败：", "syncLoadingList": "正在加载列表…", "syncListEmpty": "还没有备忘录。", "syncOpen": "打开", "syncDelete": "删除", "syncSaving": "正在保存…", "syncSaved": "已保存：", "syncSaveFailed": "保存失败：", "syncOpening": "正在打开…", "syncOpened": "已打开：", "syncOpenFailed": "无法打开：", "syncConfirmReplace": "有未保存的更改。要替换当前备忘录吗？", "syncConfirmNew": "有未保存的更改。要新建备忘录吗？（当前内容将被清除）", "syncConfirmDelete": "要从云端硬盘删除此备忘录吗？：", "syncDeleted": "已删除：", "syncDeleteFailed": "删除失败：", "syncPromptName": "请输入备忘录名称", "syncConfirmOverwrite": "已有同名备忘录。要覆盖吗？：", "syncTokenExpired": "登录已过期。请重新登录。", "lblAutoSave": "自动保存与共同编辑", "autoSaveNote": "打开的备忘录会在编辑数秒后自动保存，其他设备上的更改也会自动同步进来。", "syncAutoSaved": "已自动保存：", "syncRemoteUpdated": "已同步其他设备的更改：", "syncConflictSaved": "发生冲突：你的版本已另存为单独的备忘录："},
+            ko: {"settingsTitle": "설정", "tabBasic": "기본", "tabUi": "UI", "tabVoice": "음성 입력", "lblTheme": "테마", "themeSystem": "시스템", "themeLight": "라이트", "themeDark": "다크", "lblAutoTime": "자동 확정 시간", "unitSec": "초", "lblPropMargin": "비례 여백", "lblCharRes": "문자 해상도", "lblTomehane": "멈춤/삐침/흘림", "lblBrushWidth": "획 굵기", "lblUiLang": "표시 언어", "uiLangSystem": "시스템 언어", "voiceNote": "OS 표준 음성 인식을 사용합니다(Chrome은 Google 음성 입력, Safari는 Apple 받아쓰기). API 키는 필요 없습니다. 지원하지 않는 브라우저에서는 사용할 수 없습니다. 키보드 앱의 마이크 버튼(Gboard 등)으로도 입력할 수 있습니다.", "lblVoiceLang": "언어", "voiceLangAuto": "시스템 언어", "btnVoiceTest": "지원 확인", "voiceLangNote": "음성 인식에 사용할 언어입니다. 일본어가 로마자로 전사되면 일본어를 선택하세요.", "kbPlaceholder": "키보드 입력: 입력한 문자가 커서 위치에 들어갑니다", "lblCanvasL": "왼쪽", "lblCanvasR": "오른쪽", "guideA": "한쪽에 쓰고 다른 쪽에 쓰면 확정 / ", "guideB": "초 후 자동 확정", "titleSelectAll": "전체 선택", "titleTheme": "테마 전환", "titleHelp": "도움말", "shareFallback": "공유를 사용할 수 없어 이미지를 다운로드했습니다. Google Keep에 수동으로 업로드하세요.", "vTestAndroid": "Android 음성 인식을 사용할 수 있습니다. 🎤 버튼을 누르세요.", "vTestBrowser": "이 브라우저는 OS 음성 인식을 지원합니다. 🎤 버튼을 누르세요.", "vTestNone": "이 브라우저는 OS 음성 인식(SpeechRecognition)을 지원하지 않습니다. Chrome 또는 Safari를 사용하세요. 키보드 앱의 마이크 버튼으로도 입력할 수 있습니다.", "vListening": "듣는 중… 말을 마치면 자동으로 입력됩니다(🎤로 중지 가능).", "vErrGeneric": "음성 인식 오류가 발생했습니다.", "vErrStart": "OS 음성 인식을 시작할 수 없습니다.", "vNotSupported": "이 브라우저에서는 음성 인식을 지원하지 않습니다. Chrome이나 Safari를 사용하거나 키보드 앱의 마이크 버튼을 사용하세요.", "vErrMic": "마이크 사용이 거부되었습니다. 브라우저 설정을 확인하세요.", "vErrNoSpeech": "음성을 인식하지 못했습니다.", "vErrPrefix": "음성 인식 오류: ", "tabSync": "동기화", "lblSyncClientId": "OAuth 클라이언트 ID", "syncClientIdNote": "클라이언트 ID가 내장되어 있습니다. 자신의 Google Cloud 프로젝트를 사용할 때만 다른 ID로 바꾸세요.", "btnSyncLogin": "Google로 로그인", "btnSyncLogout": "로그아웃", "lblSyncCurrent": "현재 메모", "btnSyncSave": "저장", "btnSyncSaveAs": "다른 이름으로 저장", "btnSyncNew": "새 메모", "btnSyncRefresh": "목록 새로고침", "lblSyncList": "드라이브의 메모", "syncUnsaved": "(저장 안 됨)", "syncLoggedInAs": "로그인 중: ", "syncNeedClientId": "클라이언트 ID를 입력하세요.", "syncLoggingIn": "로그인 중…", "syncLoginFailed": "로그인 실패: ", "syncLoadingList": "목록 불러오는 중…", "syncListEmpty": "아직 메모가 없습니다.", "syncOpen": "열기", "syncDelete": "삭제", "syncSaving": "저장 중…", "syncSaved": "저장했습니다: ", "syncSaveFailed": "저장 실패: ", "syncOpening": "여는 중…", "syncOpened": "열었습니다: ", "syncOpenFailed": "열 수 없습니다: ", "syncConfirmReplace": "저장하지 않은 변경이 있습니다. 현재 메모를 교체하시겠습니까?", "syncConfirmNew": "저장하지 않은 변경이 있습니다. 새 메모를 만드시겠습니까? (현재 내용은 지워집니다)", "syncConfirmDelete": "이 메모를 드라이브에서 삭제하시겠습니까?: ", "syncDeleted": "삭제했습니다: ", "syncDeleteFailed": "삭제 실패: ", "syncPromptName": "메모 이름을 입력하세요", "syncConfirmOverwrite": "같은 이름의 메모가 있습니다. 덮어쓰시겠습니까?: ", "syncTokenExpired": "세션이 만료되었습니다. 다시 로그인하세요.", "lblAutoSave": "자동 저장·공동 편집", "autoSaveNote": "열려 있는 메모는 편집 후 몇 초 뒤 자동 저장되고, 다른 기기의 변경도 자동으로 가져옵니다.", "syncAutoSaved": "자동 저장했습니다: ", "syncRemoteUpdated": "다른 기기의 변경을 가져왔습니다: ", "syncConflictSaved": "충돌: 이 기기의 내용을 별도 메모로 저장했습니다: "},
+            es: {"settingsTitle": "Ajustes", "tabBasic": "Básico", "tabUi": "Interfaz", "tabVoice": "Entrada de voz", "lblTheme": "Tema", "themeSystem": "Sistema", "themeLight": "Claro", "themeDark": "Oscuro", "lblAutoTime": "Tiempo de confirmación automática", "unitSec": "s", "lblPropMargin": "Margen proporcional", "lblCharRes": "Resolución de caracteres", "lblTomehane": "Parada / gancho / barrido", "lblBrushWidth": "Grosor del trazo", "lblUiLang": "Idioma de visualización", "uiLangSystem": "Idioma del sistema", "voiceNote": "Usa el reconocimiento de voz del sistema (Google en Chrome, dictado de Apple en Safari). No se necesita clave API. No está disponible en navegadores no compatibles. También puedes usar el micrófono de tu teclado (p. ej. Gboard).", "lblVoiceLang": "Idioma", "voiceLangAuto": "Idioma del sistema", "btnVoiceTest": "Comprobar compatibilidad", "voiceLangNote": "Idioma del reconocimiento de voz. Si el japonés se transcribe en romaji, elige japonés.", "kbPlaceholder": "Teclado: el texto se inserta en el cursor", "lblCanvasL": "Izquierda", "lblCanvasR": "Derecha", "guideA": "Escribe en un marco; al escribir en el otro se confirma / ", "guideB": " s para confirmar", "titleSelectAll": "Seleccionar todo", "titleTheme": "Cambiar tema", "titleHelp": "Ayuda", "shareFallback": "Compartir no está disponible; se descargó la imagen. Súbela manualmente a Google Keep.", "vTestAndroid": "El reconocimiento de voz de Android está disponible. Toca 🎤.", "vTestBrowser": "Este navegador admite el reconocimiento de voz del sistema. Toca 🎤.", "vTestNone": "Este navegador no admite el reconocimiento de voz del sistema. Prueba Chrome o Safari, o el micrófono de tu teclado.", "vListening": "Escuchando… Se insertará automáticamente (toca 🎤 para detener).", "vErrGeneric": "Error de reconocimiento de voz.", "vErrStart": "No se pudo iniciar el reconocimiento de voz.", "vNotSupported": "El reconocimiento de voz no es compatible con este navegador. Prueba Chrome o Safari, o el micrófono de tu teclado.", "vErrMic": "Acceso al micrófono denegado. Revisa los ajustes del navegador.", "vErrNoSpeech": "No se reconoció ninguna voz.", "vErrPrefix": "Error de reconocimiento de voz: ", "tabSync": "Sincronización", "lblSyncClientId": "ID de cliente OAuth", "syncClientIdNote": "Ya hay un ID de cliente integrado. Cámbialo solo si quieres usar tu propio proyecto de Google Cloud.", "btnSyncLogin": "Iniciar sesión con Google", "btnSyncLogout": "Cerrar sesión", "lblSyncCurrent": "Nota actual", "btnSyncSave": "Guardar", "btnSyncSaveAs": "Guardar como", "btnSyncNew": "Nueva nota", "btnSyncRefresh": "Actualizar lista", "lblSyncList": "Notas en Drive", "syncUnsaved": "(Sin guardar)", "syncLoggedInAs": "Sesión iniciada: ", "syncNeedClientId": "Introduce tu ID de cliente.", "syncLoggingIn": "Iniciando sesión…", "syncLoginFailed": "Error al iniciar sesión: ", "syncLoadingList": "Cargando lista…", "syncListEmpty": "Aún no hay notas.", "syncOpen": "Abrir", "syncDelete": "Eliminar", "syncSaving": "Guardando…", "syncSaved": "Guardado: ", "syncSaveFailed": "Error al guardar: ", "syncOpening": "Abriendo…", "syncOpened": "Abierto: ", "syncOpenFailed": "No se pudo abrir: ", "syncConfirmReplace": "Hay cambios sin guardar. ¿Reemplazar la nota actual?", "syncConfirmNew": "Hay cambios sin guardar. ¿Crear una nota nueva? (Se borrará el contenido actual.)", "syncConfirmDelete": "¿Eliminar esta nota de Drive?: ", "syncDeleted": "Eliminado: ", "syncDeleteFailed": "Error al eliminar: ", "syncPromptName": "Introduce un nombre para la nota", "syncConfirmOverwrite": "Ya existe una nota con este nombre. ¿Sobrescribir?: ", "syncTokenExpired": "Tu sesión expiró. Inicia sesión de nuevo.", "lblAutoSave": "Guardado automático y coedición", "autoSaveNote": "La nota abierta se guarda automáticamente unos segundos después de editar, y los cambios de otros dispositivos se incorporan solos.", "syncAutoSaved": "Guardado automáticamente: ", "syncRemoteUpdated": "Cambios de otro dispositivo incorporados: ", "syncConflictSaved": "Conflicto: tu versión se guardó como nota aparte: "},
+            fr: {"settingsTitle": "Réglages", "tabBasic": "Base", "tabUi": "Interface", "tabVoice": "Saisie vocale", "lblTheme": "Thème", "themeSystem": "Système", "themeLight": "Clair", "themeDark": "Sombre", "lblAutoTime": "Délai de validation auto", "unitSec": "s", "lblPropMargin": "Marge proportionnelle", "lblCharRes": "Résolution des caractères", "lblTomehane": "Arrêt / crochet / balayage", "lblBrushWidth": "Épaisseur du trait", "lblUiLang": "Langue d'affichage", "uiLangSystem": "Langue du système", "voiceNote": "Utilise la reconnaissance vocale du système (Google sur Chrome, dictée Apple sur Safari). Aucune clé API requise. Indisponible sur les navigateurs non compatibles. Vous pouvez aussi utiliser le micro de votre clavier (ex. Gboard).", "lblVoiceLang": "Langue", "voiceLangAuto": "Langue du système", "btnVoiceTest": "Vérifier la compatibilité", "voiceLangNote": "Langue de la reconnaissance vocale. Si le japonais est transcrit en romaji, choisissez le japonais.", "kbPlaceholder": "Clavier : le texte s'insère au curseur", "lblCanvasL": "Gauche", "lblCanvasR": "Droite", "guideA": "Écrivez dans un cadre ; écrire dans l'autre valide / ", "guideB": " s avant validation auto", "titleSelectAll": "Tout sélectionner", "titleTheme": "Changer de thème", "titleHelp": "Aide", "shareFallback": "Le partage est indisponible ; l'image a été téléchargée. Importez-la manuellement dans Google Keep.", "vTestAndroid": "La reconnaissance vocale Android est disponible. Touchez 🎤.", "vTestBrowser": "Ce navigateur prend en charge la reconnaissance vocale du système. Touchez 🎤.", "vTestNone": "Ce navigateur ne prend pas en charge la reconnaissance vocale du système. Essayez Chrome ou Safari, ou le micro de votre clavier.", "vListening": "Écoute… Le texte s'insérera automatiquement (touchez 🎤 pour arrêter).", "vErrGeneric": "Erreur de reconnaissance vocale.", "vErrStart": "Impossible de démarrer la reconnaissance vocale.", "vNotSupported": "La reconnaissance vocale n'est pas prise en charge par ce navigateur. Essayez Chrome ou Safari, ou le micro de votre clavier.", "vErrMic": "Accès au micro refusé. Vérifiez les réglages du navigateur.", "vErrNoSpeech": "Aucune voix reconnue.", "vErrPrefix": "Erreur de reconnaissance vocale : ", "tabSync": "Synchronisation", "lblSyncClientId": "ID client OAuth", "syncClientIdNote": "Un ID client est déjà intégré. Ne le changez que pour utiliser votre propre projet Google Cloud.", "btnSyncLogin": "Se connecter avec Google", "btnSyncLogout": "Se déconnecter", "lblSyncCurrent": "Note actuelle", "btnSyncSave": "Enregistrer", "btnSyncSaveAs": "Enregistrer sous", "btnSyncNew": "Nouvelle note", "btnSyncRefresh": "Actualiser la liste", "lblSyncList": "Notes dans Drive", "syncUnsaved": "(Non enregistré)", "syncLoggedInAs": "Connecté : ", "syncNeedClientId": "Veuillez saisir votre ID client.", "syncLoggingIn": "Connexion…", "syncLoginFailed": "Échec de connexion : ", "syncLoadingList": "Chargement de la liste…", "syncListEmpty": "Aucune note pour le moment.", "syncOpen": "Ouvrir", "syncDelete": "Supprimer", "syncSaving": "Enregistrement…", "syncSaved": "Enregistré : ", "syncSaveFailed": "Échec d'enregistrement : ", "syncOpening": "Ouverture…", "syncOpened": "Ouvert : ", "syncOpenFailed": "Impossible d'ouvrir : ", "syncConfirmReplace": "Modifications non enregistrées. Remplacer la note actuelle ?", "syncConfirmNew": "Modifications non enregistrées. Créer une nouvelle note ? (Le contenu actuel sera effacé.)", "syncConfirmDelete": "Supprimer cette note de Drive ? : ", "syncDeleted": "Supprimé : ", "syncDeleteFailed": "Échec de suppression : ", "syncPromptName": "Saisissez un nom de note", "syncConfirmOverwrite": "Une note porte déjà ce nom. Écraser ? : ", "syncTokenExpired": "Session expirée. Veuillez vous reconnecter.", "lblAutoSave": "Enregistrement auto et coédition", "autoSaveNote": "La note ouverte est enregistrée automatiquement quelques secondes après modification, et les changements des autres appareils sont récupérés automatiquement.", "syncAutoSaved": "Enregistré automatiquement : ", "syncRemoteUpdated": "Changements d'un autre appareil récupérés : ", "syncConflictSaved": "Conflit : votre version a été enregistrée comme note séparée : "},
+            de: {"settingsTitle": "Einstellungen", "tabBasic": "Basis", "tabUi": "Oberfläche", "tabVoice": "Spracheingabe", "lblTheme": "Design", "themeSystem": "System", "themeLight": "Hell", "themeDark": "Dunkel", "lblAutoTime": "Zeit bis zur Auto-Bestätigung", "unitSec": "s", "lblPropMargin": "Proportionaler Rand", "lblCharRes": "Zeichenauflösung", "lblTomehane": "Stopp / Haken / Schwung", "lblBrushWidth": "Strichstärke", "lblUiLang": "Anzeigesprache", "uiLangSystem": "Systemsprache", "voiceNote": "Nutzt die Spracherkennung des Systems (Google in Chrome, Apple-Diktat in Safari). Kein API-Schlüssel nötig. In nicht unterstützten Browsern nicht verfügbar. Eingabe auch über die Mikrofontaste der Tastatur (z. B. Gboard) möglich.", "lblVoiceLang": "Sprache", "voiceLangAuto": "Systemsprache", "btnVoiceTest": "Unterstützung prüfen", "voiceLangNote": "Sprache der Spracherkennung. Wird Japanisch in Romaji transkribiert, Japanisch wählen.", "kbPlaceholder": "Tastatur: Text wird am Cursor eingefügt", "lblCanvasL": "Links", "lblCanvasR": "Rechts", "guideA": "In einem Feld schreiben; im anderen schreiben bestätigt / ", "guideB": " s bis zur Auto-Bestätigung", "titleSelectAll": "Alles auswählen", "titleTheme": "Design wechseln", "titleHelp": "Hilfe", "shareFallback": "Teilen ist nicht verfügbar; das Bild wurde heruntergeladen. Bitte manuell in Google Keep hochladen.", "vTestAndroid": "Android-Spracherkennung ist verfügbar. Einfach 🎤 antippen.", "vTestBrowser": "Dieser Browser unterstützt die System-Spracherkennung. Einfach 🎤 antippen.", "vTestNone": "Dieser Browser unterstützt die System-Spracherkennung nicht. Bitte Chrome oder Safari nutzen oder die Mikrofontaste der Tastatur.", "vListening": "Höre zu… Wird automatisch eingefügt (🎤 zum Stoppen).", "vErrGeneric": "Fehler bei der Spracherkennung.", "vErrStart": "Spracherkennung konnte nicht gestartet werden.", "vNotSupported": "Spracherkennung wird in diesem Browser nicht unterstützt. Bitte Chrome oder Safari nutzen oder die Mikrofontaste der Tastatur.", "vErrMic": "Mikrofonzugriff verweigert. Bitte Browsereinstellungen prüfen.", "vErrNoSpeech": "Keine Sprache erkannt.", "vErrPrefix": "Fehler bei der Spracherkennung: ", "tabSync": "Synchronisierung", "lblSyncClientId": "OAuth-Client-ID", "syncClientIdNote": "Eine Client-ID ist bereits eingebaut. Nur ändern, wenn du dein eigenes Google-Cloud-Projekt nutzen willst.", "btnSyncLogin": "Mit Google anmelden", "btnSyncLogout": "Abmelden", "lblSyncCurrent": "Aktuelle Notiz", "btnSyncSave": "Speichern", "btnSyncSaveAs": "Speichern unter", "btnSyncNew": "Neue Notiz", "btnSyncRefresh": "Liste aktualisieren", "lblSyncList": "Notizen in Drive", "syncUnsaved": "(Nicht gespeichert)", "syncLoggedInAs": "Angemeldet: ", "syncNeedClientId": "Bitte Client-ID eingeben.", "syncLoggingIn": "Anmeldung…", "syncLoginFailed": "Anmeldung fehlgeschlagen: ", "syncLoadingList": "Liste wird geladen…", "syncListEmpty": "Noch keine Notizen.", "syncOpen": "Öffnen", "syncDelete": "Löschen", "syncSaving": "Speichern…", "syncSaved": "Gespeichert: ", "syncSaveFailed": "Speichern fehlgeschlagen: ", "syncOpening": "Öffnen…", "syncOpened": "Geöffnet: ", "syncOpenFailed": "Konnte nicht öffnen: ", "syncConfirmReplace": "Ungespeicherte Änderungen. Aktuelle Notiz ersetzen?", "syncConfirmNew": "Ungespeicherte Änderungen. Neue Notiz erstellen? (Aktueller Inhalt wird gelöscht.)", "syncConfirmDelete": "Diese Notiz aus Drive löschen?: ", "syncDeleted": "Gelöscht: ", "syncDeleteFailed": "Löschen fehlgeschlagen: ", "syncPromptName": "Notiznamen eingeben", "syncConfirmOverwrite": "Eine Notiz mit diesem Namen existiert bereits. Überschreiben?: ", "syncTokenExpired": "Sitzung abgelaufen. Bitte erneut anmelden.", "lblAutoSave": "Auto-Speichern & Co-Bearbeitung", "autoSaveNote": "Die offene Notiz wird wenige Sekunden nach dem Bearbeiten automatisch gespeichert, Änderungen anderer Geräte werden automatisch übernommen.", "syncAutoSaved": "Automatisch gespeichert: ", "syncRemoteUpdated": "Änderungen eines anderen Geräts übernommen: ", "syncConflictSaved": "Konflikt: Deine Version wurde als separate Notiz gespeichert: "},
+            pt: {"settingsTitle": "Configurações", "tabBasic": "Básico", "tabUi": "Interface", "tabVoice": "Entrada de voz", "lblTheme": "Tema", "themeSystem": "Sistema", "themeLight": "Claro", "themeDark": "Escuro", "lblAutoTime": "Tempo de confirmação automática", "unitSec": "s", "lblPropMargin": "Margem proporcional", "lblCharRes": "Resolução dos caracteres", "lblTomehane": "Parada / gancho / varredura", "lblBrushWidth": "Espessura do traço", "lblUiLang": "Idioma de exibição", "uiLangSystem": "Idioma do sistema", "voiceNote": "Usa o reconhecimento de voz do sistema (Google no Chrome, ditado da Apple no Safari). Não é necessária chave de API. Indisponível em navegadores não compatíveis. Também pode usar o microfone do teclado (ex.: Gboard).", "lblVoiceLang": "Idioma", "voiceLangAuto": "Idioma do sistema", "btnVoiceTest": "Verificar compatibilidade", "voiceLangNote": "Idioma do reconhecimento de voz. Se o japonês for transcrito em romaji, escolha japonês.", "kbPlaceholder": "Teclado: o texto é inserido no cursor", "lblCanvasL": "Esquerda", "lblCanvasR": "Direita", "guideA": "Escreva em um quadro; escrever no outro confirma / ", "guideB": " s para confirmar", "titleSelectAll": "Selecionar tudo", "titleTheme": "Alternar tema", "titleHelp": "Ajuda", "shareFallback": "Compartilhar indisponível; a imagem foi baixada. Envie manualmente ao Google Keep.", "vTestAndroid": "O reconhecimento de voz do Android está disponível. Toque em 🎤.", "vTestBrowser": "Este navegador suporta o reconhecimento de voz do sistema. Toque em 🎤.", "vTestNone": "Este navegador não suporta o reconhecimento de voz do sistema. Experimente Chrome ou Safari, ou o microfone do teclado.", "vListening": "Ouvindo… Será inserido automaticamente (toque em 🎤 para parar).", "vErrGeneric": "Erro de reconhecimento de voz.", "vErrStart": "Não foi possível iniciar o reconhecimento de voz.", "vNotSupported": "O reconhecimento de voz não é suportado neste navegador. Experimente Chrome ou Safari, ou o microfone do teclado.", "vErrMic": "Acesso ao microfone negado. Verifique as configurações do navegador.", "vErrNoSpeech": "Nenhuma voz reconhecida.", "vErrPrefix": "Erro de reconhecimento de voz: ", "tabSync": "Sincronização", "lblSyncClientId": "ID do cliente OAuth", "syncClientIdNote": "Já há um ID de cliente incorporado. Altere apenas se quiser usar seu próprio projeto do Google Cloud.", "btnSyncLogin": "Entrar com o Google", "btnSyncLogout": "Sair", "lblSyncCurrent": "Nota atual", "btnSyncSave": "Salvar", "btnSyncSaveAs": "Salvar como", "btnSyncNew": "Nova nota", "btnSyncRefresh": "Atualizar lista", "lblSyncList": "Notas no Drive", "syncUnsaved": "(Não salvo)", "syncLoggedInAs": "Conectado: ", "syncNeedClientId": "Digite seu ID de cliente.", "syncLoggingIn": "Entrando…", "syncLoginFailed": "Falha ao entrar: ", "syncLoadingList": "Carregando lista…", "syncListEmpty": "Ainda não há notas.", "syncOpen": "Abrir", "syncDelete": "Excluir", "syncSaving": "Salvando…", "syncSaved": "Salvo: ", "syncSaveFailed": "Falha ao salvar: ", "syncOpening": "Abrindo…", "syncOpened": "Aberto: ", "syncOpenFailed": "Não foi possível abrir: ", "syncConfirmReplace": "Há alterações não salvas. Substituir a nota atual?", "syncConfirmNew": "Há alterações não salvas. Criar uma nova nota? (O conteúdo atual será apagado.)", "syncConfirmDelete": "Excluir esta nota do Drive?: ", "syncDeleted": "Excluído: ", "syncDeleteFailed": "Falha ao excluir: ", "syncPromptName": "Digite um nome para a nota", "syncConfirmOverwrite": "Já existe uma nota com este nome. Sobrescrever?: ", "syncTokenExpired": "Sua sessão expirou. Entre novamente.", "lblAutoSave": "Salvamento automático e coedição", "autoSaveNote": "A nota aberta é salva automaticamente alguns segundos após a edição, e alterações de outros dispositivos são incorporadas automaticamente.", "syncAutoSaved": "Salvo automaticamente: ", "syncRemoteUpdated": "Alterações de outro dispositivo incorporadas: ", "syncConflictSaved": "Conflito: sua versão foi salva como nota separada: "}
         };
         function t(key) {
             const lang = effectiveUiLang();
@@ -1235,10 +1352,11 @@ const MAX_HISTORY = 100;
             const lang = effectiveUiLang();
             document.documentElement.lang = lang;
             const map = {
-                settingsTitle: 'settingsTitle', tabBasic: 'tabBasic', tabVoice: 'tabVoice',
+                settingsTitle: 'settingsTitle', tabBasic: 'tabBasic', tabUi: 'tabUi', tabVoice: 'tabVoice',
+                lblTheme: 'lblTheme',
                 lblAutoTime: 'lblAutoTime', unitSec: 'unitSec', lblPropMargin: 'lblPropMargin',
                 lblCharRes: 'lblCharRes', lblTomehane: 'lblTomehane', lblBrushWidth: 'lblBrushWidth',
-                lblUiLang: 'lblUiLang',
+                lblUiLang: 'lblUiLang', lblAutoSave: 'lblAutoSave', autoSaveNote: 'autoSaveNote',
                 voiceNote: 'voiceNote', lblVoiceLang: 'lblVoiceLang', btnVoiceTest: 'btnVoiceTest',
                 voiceLangNote: 'voiceLangNote', lblCanvasL: 'lblCanvasL', lblCanvasR: 'lblCanvasR',
                 guideTextA: 'guideA', guideTextB: 'guideB',
@@ -1253,6 +1371,12 @@ const MAX_HISTORY = 100;
             });
             const sysOpt = document.querySelector('#settingUiLang option[value=""]');
             if (sysOpt) sysOpt.textContent = t('uiLangSystem');
+            const thSys = document.getElementById('themeSystemOpt');
+            if (thSys) thSys.textContent = t('themeSystem');
+            const thLight = document.getElementById('themeLightOpt');
+            if (thLight) thLight.textContent = t('themeLight');
+            const thDark = document.getElementById('themeDarkOpt');
+            if (thDark) thDark.textContent = t('themeDark');
             const autoOpt = document.getElementById('voiceLangAutoOpt');
             if (autoOpt) autoOpt.textContent = t('voiceLangAuto');
             const kb = document.getElementById('keyboardInput');
@@ -1323,6 +1447,7 @@ function saveToLocalStorage() {
     try {
         const zc = document.getElementById('zoomContainer');
         if (zc) localStorage.setItem(LS_KEY, zc.innerHTML);
+        if (window.__onMemoEdited) window.__onMemoEdited();
     } catch (e) {
         // ストレージ容量超過などは無視
         console.warn('[保存] localStorage への保存に失敗:', e);
@@ -2437,22 +2562,27 @@ document.getElementById('btnRedo').addEventListener('click', redo);
             }
             // --- 設定タブの配線 ---
             const tabBasic = document.getElementById('tabBasic');
+            const tabUi = document.getElementById('tabUi');
             const tabVoice = document.getElementById('tabVoice');
             const tabSync = document.getElementById('tabSync');
             const paneBasic = document.getElementById('paneBasic');
+            const paneUi = document.getElementById('paneUi');
             const paneVoice = document.getElementById('paneVoice');
             const paneSync = document.getElementById('paneSync');
             function switchTab(which) {
                 if (!tabBasic || !tabVoice || !paneBasic || !paneVoice) return;
                 tabBasic.classList.toggle('active', which === 'basic');
+                if (tabUi) tabUi.classList.toggle('active', which === 'ui');
                 tabVoice.classList.toggle('active', which === 'voice');
                 if (tabSync) tabSync.classList.toggle('active', which === 'sync');
                 paneBasic.style.display = which === 'basic' ? '' : 'none';
+                if (paneUi) paneUi.style.display = which === 'ui' ? '' : 'none';
                 paneVoice.style.display = which === 'voice' ? '' : 'none';
                 if (paneSync) paneSync.style.display = which === 'sync' ? '' : 'none';
                 if (which === 'sync' && window.__onSyncTabShown) window.__onSyncTabShown();
             }
             if (tabBasic) tabBasic.addEventListener('click', function() { switchTab('basic'); });
+            if (tabUi) tabUi.addEventListener('click', function() { switchTab('ui'); });
             if (tabVoice) tabVoice.addEventListener('click', function() { switchTab('voice'); });
             if (tabSync) tabSync.addEventListener('click', function() { switchTab('sync'); });
             // --- 対応チェック ---
@@ -2462,11 +2592,11 @@ document.getElementById('btnRedo').addEventListener('click', redo);
             // --- 音声認識の言語設定 ---
             const LS_LANG = 'hashirigaki-voice-lang-v1';
             const selLang = document.getElementById('voiceLang');
-            let voiceLang = 'ja-JP';
+            let voiceLang = ''; // デフォルトはシステムの言語
             try { const v = localStorage.getItem(LS_LANG); if (v !== null) voiceLang = v; } catch (e) { /* ignore */ }
             if (selLang) {
                 selLang.value = voiceLang;
-                if (selLang.value !== voiceLang) { selLang.value = 'ja-JP'; voiceLang = 'ja-JP'; }
+                if (selLang.value !== voiceLang) { selLang.value = ''; voiceLang = ''; }
                 selLang.addEventListener('change', function() {
                     voiceLang = selLang.value;
                     try { localStorage.setItem(LS_LANG, voiceLang); } catch (e) { /* ignore */ }
@@ -2667,7 +2797,7 @@ document.getElementById('btnRedo').addEventListener('click', redo);
             const EMBEDDED_CLIENT_ID = '1053801698835-dncpqu1v27td7rp2mbdkns36hs48aec8.apps.googleusercontent.com';
             const $ = function(id) { return document.getElementById(id); };
 
-            let state = { clientId: '', folderId: '', currentFileId: '', currentName: '', email: '', loggedIn: false };
+            let state = { clientId: '', folderId: '', currentFileId: '', currentName: '', email: '', loggedIn: false, autoSave: true };
             try {
                 const v = JSON.parse(localStorage.getItem(LS_DRIVE) || 'null');
                 if (v) state = Object.assign(state, v);
@@ -2678,6 +2808,11 @@ document.getElementById('btnRedo').addEventListener('click', redo);
             const thumbCache = {}; // fileId -> {modifiedTime, thumb}
             let lastSavedHtml = null; // null=未保存基準なし（内容があれば未保存扱い）
             let busy = false;
+            // 自動保存・共同編集用
+            let lastKnownModifiedTime = ''; // 開いているファイルの既知の更新時刻
+            let lastThumb = '';             // 自動保存時に再埋め込みするサムネイル
+            let applyingRemote = false;     // リモート取り込み中は自動保存を止める
+            let autoSaveTimer = null;
 
             function persist() {
                 try { localStorage.setItem(LS_DRIVE, JSON.stringify(state)); } catch (e) { /* ignore */ }
@@ -2720,7 +2855,9 @@ document.getElementById('btnRedo').addEventListener('click', redo);
                         rebuildReferences();
                     }
                 }
+                applyingRemote = true;
                 saveToLocalStorage();
+                applyingRemote = false;
                 lastSavedHtml = currentHtml();
                 const da = document.getElementById('displayArea');
                 if (da) requestAnimationFrame(function() { da.scrollTop = da.scrollHeight; });
@@ -2885,38 +3022,38 @@ document.getElementById('btnRedo').addEventListener('click', redo);
                     return '';
                 }
             }
-            function memoContent(name, thumbnail) {
+            function memoContent(name, thumbnail, htmlOverride) {
                 return JSON.stringify({
                     app: 'hashirigaki-memo',
                     version: 1,
                     name: name,
                     updatedAt: new Date().toISOString(),
-                    html: currentHtml(),
+                    html: (typeof htmlOverride === 'string') ? htmlOverride : currentHtml(),
                     thumbnail: thumbnail || ''
                 });
             }
-            function uploadMemo(fileId, name, thumbnail) {
+            function uploadMemo(fileId, name, thumbnail, htmlOverride) {
                 const boundary = '-------hashirigaki' + Date.now();
                 const meta = { name: name + '.json', mimeType: 'application/json' };
                 if (!fileId) {
                     return ensureFolder().then(function(folderId) {
                         meta.parents = [folderId];
-                        return doUpload(null, meta, name, boundary, thumbnail);
+                        return doUpload(null, meta, name, boundary, thumbnail, htmlOverride);
                     });
                 }
-                return doUpload(fileId, meta, name, boundary, thumbnail);
+                return doUpload(fileId, meta, name, boundary, thumbnail, htmlOverride);
             }
-            function doUpload(fileId, meta, name, boundary, thumbnail) {
+            function doUpload(fileId, meta, name, boundary, thumbnail, htmlOverride) {
                 const body = '--' + boundary + '\r\n' +
                     'Content-Type: application/json; charset=UTF-8\r\n\r\n' +
                     JSON.stringify(meta) + '\r\n' +
                     '--' + boundary + '\r\n' +
                     'Content-Type: application/json\r\n\r\n' +
-                    memoContent(name, thumbnail) + '\r\n' +
+                    memoContent(name, thumbnail, htmlOverride) + '\r\n' +
                     '--' + boundary + '--';
                 const url = fileId
-                    ? 'https://www.googleapis.com/upload/drive/v3/files/' + fileId + '?uploadType=multipart'
-                    : 'https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart';
+                    ? 'https://www.googleapis.com/upload/drive/v3/files/' + fileId + '?uploadType=multipart&fields=id,name,modifiedTime'
+                    : 'https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id,name,modifiedTime';
                 return driveJson(url, {
                     method: fileId ? 'PATCH' : 'POST',
                     headers: { 'Content-Type': 'multipart/related; boundary=' + boundary },
@@ -2927,6 +3064,7 @@ document.getElementById('btnRedo').addEventListener('click', redo);
                 state.currentFileId = file.id;
                 state.currentName = name;
                 persist();
+                if (file.modifiedTime) lastKnownModifiedTime = file.modifiedTime;
                 lastSavedHtml = currentHtml();
                 setStatus(window.__t('syncSaved') + name, true);
                 render();
@@ -2957,6 +3095,7 @@ document.getElementById('btnRedo').addEventListener('click', redo);
                 busy = true;
                 setStatus(window.__t('syncSaving'), true);
                 const thumbnail = makeThumbnail();
+                if (thumbnail) lastThumb = thumbnail;
                 uploadMemo(fileId, name, thumbnail).then(function(file) {
                     busy = false;
                     if (thumbnail) thumbCache[file.id] = { modifiedTime: file.modifiedTime || '', thumb: thumbnail };
@@ -2987,12 +3126,14 @@ document.getElementById('btnRedo').addEventListener('click', redo);
                                 if (data.name) name = data.name;
                                 if (typeof data.thumbnail === 'string' && data.thumbnail) {
                                     thumbCache[file.id] = { modifiedTime: file.modifiedTime, thumb: data.thumbnail };
+                                    lastThumb = data.thumbnail;
                                 }
                             }
                         } catch (e) { /* JSONでなければHTMLとして扱う */ }
                         applyHtml(html);
                         state.currentFileId = file.id;
                         state.currentName = name;
+                        lastKnownModifiedTime = file.modifiedTime || '';
                         persist();
                         setStatus(window.__t('syncOpened') + name, true);
                         render();
@@ -3013,6 +3154,8 @@ document.getElementById('btnRedo').addEventListener('click', redo);
                     if (state.currentFileId === file.id) {
                         state.currentFileId = '';
                         state.currentName = '';
+                        lastKnownModifiedTime = '';
+                        lastThumb = '';
                         persist();
                     }
                     setStatus(window.__t('syncDeleted') + name, true);
@@ -3040,6 +3183,8 @@ document.getElementById('btnRedo').addEventListener('click', redo);
                 $('syncAccount').textContent = loggedInView && state.email
                     ? window.__t('syncLoggedInAs') + state.email : '';
                 $('syncCurrentName').textContent = state.currentName || window.__t('syncUnsaved');
+                const autoSaveEl = $('syncAutoSave');
+                if (autoSaveEl) autoSaveEl.checked = state.autoSave !== false;
                 const listEl = $('syncMemoList');
                 listEl.innerHTML = '';
                 if (memoList.length === 0) {
@@ -3156,9 +3301,13 @@ document.getElementById('btnRedo').addEventListener('click', redo);
                 const zc = document.getElementById('zoomContainer');
                 zc.innerHTML = '<div class="line" id="currentLine"><span class="cursor" id="cursor"></span></div>';
                 rebuildReferences();
+                applyingRemote = true;
                 saveToLocalStorage();
+                applyingRemote = false;
                 state.currentFileId = '';
                 state.currentName = '';
+                lastKnownModifiedTime = '';
+                lastThumb = '';
                 persist();
                 lastSavedHtml = currentHtml();
                 setStatus('');
@@ -3167,6 +3316,117 @@ document.getElementById('btnRedo').addEventListener('click', redo);
             $('btnSyncRefresh').addEventListener('click', function() {
                 refreshList().catch(function(err) { setStatus(err.message, false); });
             });
+            const autoSaveToggle = $('syncAutoSave');
+            if (autoSaveToggle) {
+                autoSaveToggle.addEventListener('change', function() {
+                    state.autoSave = autoSaveToggle.checked;
+                    persist();
+                    if (state.autoSave) scheduleAutoSave();
+                });
+            }
+
+            // --- 自動保存・共同編集 ---
+            // 編集の数秒後に開いているメモを自動保存し、8秒ごとのポーリングで
+            // 他端末の変更を取り込む。両方で変更が競合したら、こちらの内容を
+            // 別メモとして退避してからリモートを取り込む（データ消失防止）。
+            function canAutoSync() {
+                return state.autoSave !== false && state.loggedIn && !!accessToken &&
+                    Date.now() < tokenExpiry - 60000 && !!state.currentFileId;
+            }
+            function scheduleAutoSave() {
+                if (autoSaveTimer) clearTimeout(autoSaveTimer);
+                autoSaveTimer = setTimeout(autoSaveNow, 2500);
+            }
+            window.__onMemoEdited = function() {
+                if (applyingRemote) return;
+                if (canAutoSync() && isDirty()) scheduleAutoSave();
+            };
+            function autoSaveNow() {
+                autoSaveTimer = null;
+                if (!canAutoSync() || !isDirty()) return;
+                if (busy) { scheduleAutoSave(); return; }
+                busy = true;
+                const htmlSnapshot = currentHtml();
+                const name = state.currentName;
+                uploadMemo(state.currentFileId, name, lastThumb, htmlSnapshot).then(function(file) {
+                    busy = false;
+                    if (file.modifiedTime) lastKnownModifiedTime = file.modifiedTime;
+                    lastSavedHtml = htmlSnapshot;
+                    const now = new Date();
+                    setStatus(window.__t('syncAutoSaved') + name + ' (' +
+                        String(now.getHours()).padStart(2, '0') + ':' +
+                        String(now.getMinutes()).padStart(2, '0') + ':' +
+                        String(now.getSeconds()).padStart(2, '0') + ')', true);
+                    if (isDirty()) scheduleAutoSave();
+                }).catch(function() {
+                    busy = false;
+                    // 自動保存の失敗は静かに次回編集・ポーリングに任せる
+                });
+            }
+            function pullRemote(fileMeta) {
+                return driveFetch('https://www.googleapis.com/drive/v3/files/' + state.currentFileId + '?alt=media')
+                    .then(function(res) {
+                        if (!res.ok) throw new Error('Drive API ' + res.status);
+                        return res.text();
+                    })
+                    .then(function(text) {
+                        let html = text;
+                        try {
+                            const data = JSON.parse(text);
+                            if (data && typeof data.html === 'string') {
+                                html = data.html;
+                                if (typeof data.thumbnail === 'string' && data.thumbnail) lastThumb = data.thumbnail;
+                            }
+                        } catch (e) { /* JSONでなければHTMLとして扱う */ }
+                        applyHtml(html);
+                        lastKnownModifiedTime = fileMeta.modifiedTime || lastKnownModifiedTime;
+                    });
+            }
+            function pollRemote() {
+                if (!canAutoSync() || busy) return;
+                if (document.visibilityState && document.visibilityState !== 'visible') return;
+                driveJson('https://www.googleapis.com/drive/v3/files/' + state.currentFileId + '?fields=id,name,modifiedTime')
+                    .then(function(meta) {
+                        if (!meta.modifiedTime || meta.modifiedTime === lastKnownModifiedTime) return;
+                        if (!lastKnownModifiedTime) {
+                            // 基準が無い場合は現状を基準にするだけ（上書き防止）
+                            lastKnownModifiedTime = meta.modifiedTime;
+                            return;
+                        }
+                        if (!isDirty()) {
+                            busy = true;
+                            return pullRemote(meta).then(function() {
+                                busy = false;
+                                setStatus(window.__t('syncRemoteUpdated') + state.currentName, true);
+                            }).catch(function() { busy = false; });
+                        }
+                        // 競合: こちらの未保存内容を別メモに退避してから取り込む
+                        busy = true;
+                        const localHtml = currentHtml();
+                        const now = new Date();
+                        const conflictName = state.currentName + ' (競合 ' +
+                            now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0') + '-' +
+                            String(now.getDate()).padStart(2, '0') + ' ' +
+                            String(now.getHours()).padStart(2, '0') + String(now.getMinutes()).padStart(2, '0') + ')';
+                        return uploadMemo(null, conflictName, lastThumb, localHtml)
+                            .then(function() { return pullRemote(meta); })
+                            .then(function() {
+                                busy = false;
+                                setStatus(window.__t('syncConflictSaved') + conflictName, false);
+                                refreshList().catch(function() { /* ignore */ });
+                            })
+                            .catch(function() { busy = false; });
+                    })
+                    .catch(function() { /* ポーリング失敗は無視 */ });
+            }
+            setInterval(pollRemote, 8000);
+            // Web版は起動時に無言で再接続して自動同期を始める
+            // （Android版は認証画面が出る可能性があるため同期タブを開いた時に接続）
+            if (state.loggedIn && !hasNativeDrive()) {
+                getToken(false).then(function() {
+                    return afterLogin();
+                }).catch(function() { /* ログインが必要な場合は同期タブから */ });
+            }
 
             render();
         })();
@@ -3175,7 +3435,22 @@ document.getElementById('btnRedo').addEventListener('click', redo);
         const THEME_LS_KEY = 'hashirigaki-theme';
         const btnTheme = document.getElementById('btnTheme');
 
-        function applyTheme(theme) {
+        // テーマ設定: 'system'（デフォルト）/ 'light' / 'dark'
+        let currentTheme = 'system';
+        try {
+            const savedTheme = localStorage.getItem(THEME_LS_KEY);
+            if (savedTheme === 'light' || savedTheme === 'dark' || savedTheme === 'system') {
+                currentTheme = savedTheme;
+            }
+        } catch (e) {
+            console.warn('[テーマ] localStorage 読み込みに失敗:', e);
+        }
+        function resolvedTheme() {
+            if (currentTheme === 'light' || currentTheme === 'dark') return currentTheme;
+            return (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light';
+        }
+        function applyTheme() {
+            const theme = resolvedTheme();
             document.body.classList.toggle('dark-theme', theme === 'dark');
             if (btnTheme) {
                 btnTheme.textContent = theme === 'dark' ? '☀️' : '🌙';
@@ -3184,25 +3459,35 @@ document.getElementById('btnRedo').addEventListener('click', redo);
             if (themeColorMeta) {
                 themeColorMeta.setAttribute('content', theme === 'dark' ? '#000000' : '#f0f0f0');
             }
+            const sel = document.getElementById('settingTheme');
+            if (sel && sel.value !== currentTheme) sel.value = currentTheme;
         }
-
-        let currentTheme = 'light';
-        try {
-            currentTheme = localStorage.getItem(THEME_LS_KEY) || 'light';
-        } catch (e) {
-            console.warn('[テーマ] localStorage 読み込みに失敗:', e);
+        function setTheme(pref) {
+            currentTheme = pref;
+            try {
+                localStorage.setItem(THEME_LS_KEY, currentTheme);
+            } catch (e) {
+                console.warn('[テーマ] localStorage 保存に失敗:', e);
+            }
+            applyTheme();
         }
-        applyTheme(currentTheme);
-
+        applyTheme();
+        if (window.matchMedia) {
+            const mq = window.matchMedia('(prefers-color-scheme: dark)');
+            if (mq.addEventListener) mq.addEventListener('change', function() {
+                if (currentTheme === 'system') applyTheme();
+            });
+        }
+        const settingThemeSel = document.getElementById('settingTheme');
+        if (settingThemeSel) {
+            settingThemeSel.value = currentTheme;
+            settingThemeSel.addEventListener('change', function() {
+                setTheme(settingThemeSel.value);
+            });
+        }
         if (btnTheme) {
             btnTheme.addEventListener('click', function() {
-                currentTheme = currentTheme === 'dark' ? 'light' : 'dark';
-                try {
-                    localStorage.setItem(THEME_LS_KEY, currentTheme);
-                } catch (e) {
-                    console.warn('[テーマ] localStorage 保存に失敗:', e);
-                }
-                applyTheme(currentTheme);
+                setTheme(resolvedTheme() === 'dark' ? 'light' : 'dark');
             });
         }
 
@@ -3375,6 +3660,24 @@ document.getElementById('btnRedo').addEventListener('click', redo);
             }
 
             let userMoved     = false;
+            // 横向きレイアウト（罫線エリア左・手書きパッド右）。2本指ツイストで切替。
+            let layoutLandscape = false;
+            try { layoutLandscape = localStorage.getItem('hashirigaki-layout-v1') === 'landscape'; } catch (e) { /* ignore */ }
+            if (layoutLandscape) document.body.classList.add('layout-landscape');
+            try {
+                const savedRightW = parseInt(localStorage.getItem('hashirigaki-right-w-v1'), 10);
+                if (savedRightW >= 200 && savedRightW <= 1200) {
+                    document.body.style.setProperty('--right-w', savedRightW + 'px');
+                }
+            } catch (e) { /* ignore */ }
+            function setLayoutLandscape(on) {
+                layoutLandscape = !!on;
+                document.body.classList.toggle('layout-landscape', layoutLandscape);
+                try { localStorage.setItem('hashirigaki-layout-v1', layoutLandscape ? 'landscape' : 'portrait'); } catch (e) { /* ignore */ }
+                userMoved = false;
+                checkLayout();
+            }
+            window.__setLayoutLandscape = setLayoutLandscape;
             let displayHeight = calcDefaultDisplayHeight();
             displayArea.style.flex   = 'none';
             displayArea.style.height = displayHeight + 'px';
@@ -3383,6 +3686,31 @@ document.getElementById('btnRedo').addEventListener('click', redo);
             window._dividerDragging = false;
 
             function checkLayout() {
+                if (layoutLandscape) {
+                    const availW = Math.max(80, inputArea.clientWidth - PADDING);
+                    const btnSizeL = Math.max(40, Math.min(64, Math.floor(availW / 5)));
+                    const availH = Math.max(80, inputArea.clientHeight - PADDING - 8 - btnSizeL);
+                    let frameWL, frameHL;
+                    if (userMoved) {
+                        frameWL = availW;
+                        frameHL = Math.max(40, Math.floor((availH - 8) / 2));
+                    } else {
+                        const sideL = Math.max(40, Math.floor(Math.min(availW, (availH - 8) / 2)));
+                        frameWL = sideL;
+                        frameHL = sideL;
+                    }
+                    inputArea.style.setProperty('--cv-h', frameHL + 'px');
+                    inputArea.style.setProperty('--btn-size', btnSizeL + 'px');
+                    ['wrapper1', 'wrapper2'].forEach(id => {
+                        const wr = document.getElementById(id);
+                        if (wr) {
+                            wr.style.flex  = '0 0 auto';
+                            wr.style.width = frameWL + 'px';
+                        }
+                    });
+                    resizePadCanvases();
+                    return;
+                }
                 displayArea.style.flex   = 'none';
                 displayArea.style.height = displayHeight + 'px';
 
@@ -3417,6 +3745,13 @@ document.getElementById('btnRedo').addEventListener('click', redo);
                     }
                 });
 
+                resizePadCanvases();
+
+                const btnSize = Math.max(40, Math.floor(frameH / 4));
+                inputArea.style.setProperty('--btn-size', btnSize + 'px');
+            }
+
+            function resizePadCanvases() {
                 requestAnimationFrame(() => {
                     ['wrapper1', 'wrapper2'].forEach(id => {
                         const wr = document.getElementById(id);
@@ -3424,7 +3759,7 @@ document.getElementById('btnRedo').addEventListener('click', redo);
                         const cv = wr.querySelector('canvas');
                         const w  = wr.clientWidth;
                         const h  = wr.clientHeight;
-                        if (w > 0 && h > 0) {
+                        if (w > 0 && h > 0 && (cv.width !== w || cv.height !== h)) {
                             cv.width  = w;
                             cv.height = h;
                             const ctx = cv.getContext('2d');
@@ -3432,12 +3767,16 @@ document.getElementById('btnRedo').addEventListener('click', redo);
                             ctx.lineJoin   = 'round';
                             ctx.lineWidth  = 6;
                             ctx.strokeStyle = '#000000';
+                            // リサイズで消えたストロークを再描画
+                            if (typeof redrawCanvas === 'function') {
+                                try {
+                                    if (id === 'wrapper1' && typeof strokes1 !== 'undefined') redrawCanvas(cv, ctx, strokes1);
+                                    if (id === 'wrapper2' && typeof strokes2 !== 'undefined') redrawCanvas(cv, ctx, strokes2);
+                                } catch (e) { /* ignore */ }
+                            }
                         }
                     });
                 });
-
-                const btnSize = Math.max(40, Math.floor(frameH / 4));
-                inputArea.style.setProperty('--btn-size', btnSize + 'px');
             }
 
             // ---- スライダー操作 ----
@@ -3447,6 +3786,7 @@ document.getElementById('btnRedo').addEventListener('click', redo);
             let sliderStartX   = 0;
             let sliderStartY   = 0;
             let sliderStartH   = 0;
+            let sliderStartRightW = 0;
             let sliderStartScale = 1.0;
             let sliderDir      = null; // 'ud' | 'lr' | null
 
@@ -3461,6 +3801,7 @@ document.getElementById('btnRedo').addEventListener('click', redo);
                 sliderStartX     = pt.clientX;
                 sliderStartY     = pt.clientY;
                 sliderStartH     = displayHeight;
+                sliderStartRightW = inputArea.clientWidth;
                 sliderStartScale = window._displayScale;
                 slider.classList.remove('ud-active', 'lr-active');
                 e.preventDefault();
@@ -3482,6 +3823,23 @@ document.getElementById('btnRedo').addEventListener('click', redo);
                     slider.classList.toggle('lr-active', sliderDir === 'lr');
                 }
 
+                if (layoutLandscape) {
+                    if (sliderDir === 'lr') {
+                        // 左右ドラッグ → 右カラム（手書きパッド）の幅調整
+                        let newRightW = sliderStartRightW - dx;
+                        newRightW = Math.max(200, Math.min(window.innerWidth - 240, newRightW));
+                        document.body.style.setProperty('--right-w', newRightW + 'px');
+                        try { localStorage.setItem('hashirigaki-right-w-v1', String(Math.round(newRightW))); } catch (err) { /* ignore */ }
+                        userMoved = true;
+                        checkLayout();
+                    } else {
+                        // 上下スワイプ → 罫線エリアズーム（上スワイプで拡大）
+                        const sensitivityL = 0.005;
+                        applyDisplayScale(sliderStartScale - dy * sensitivityL);
+                    }
+                    e.preventDefault();
+                    return;
+                }
                 if (sliderDir === 'ud') {
                     // 上スワイプ → 手書きエリア拡大（displayArea縮小）
                     const toolbarH = toolbar ? toolbar.offsetHeight : 0;
@@ -3513,6 +3871,50 @@ document.getElementById('btnRedo').addEventListener('click', redo);
                 sliderDir = null;
             }
 
+            // ---- 罫線エリアの2本指ツイストで縦⇄横レイアウト切替 ----
+            (function() {
+                let twistPrevAngle = null;
+                let twistAccum = 0;
+                let twistStartDist = 0;
+                function touchAngle(touches) {
+                    return Math.atan2(touches[1].clientY - touches[0].clientY,
+                                      touches[1].clientX - touches[0].clientX) * 180 / Math.PI;
+                }
+                function touchDist(touches) {
+                    const dx = touches[1].clientX - touches[0].clientX;
+                    const dy = touches[1].clientY - touches[0].clientY;
+                    return Math.sqrt(dx * dx + dy * dy);
+                }
+                displayArea.addEventListener('touchstart', function(e) {
+                    if (e.touches.length === 2) {
+                        twistPrevAngle = touchAngle(e.touches);
+                        twistAccum = 0;
+                        twistStartDist = touchDist(e.touches);
+                        window._twistConsumed = false;
+                    } else {
+                        twistPrevAngle = null;
+                    }
+                }, { passive: true });
+                displayArea.addEventListener('touchmove', function(e) {
+                    if (e.touches.length !== 2 || twistPrevAngle === null || window._twistConsumed) return;
+                    const angle = touchAngle(e.touches);
+                    let delta = angle - twistPrevAngle;
+                    if (delta > 180) delta -= 360;
+                    if (delta < -180) delta += 360;
+                    twistPrevAngle = angle;
+                    twistAccum += delta;
+                    const ratio = twistStartDist > 0 ? touchDist(e.touches) / twistStartDist : 1;
+                    // ピンチズームと区別するため、指間距離が大きく変わっていない時だけ判定
+                    if (Math.abs(twistAccum) >= 35 && ratio > 0.8 && ratio < 1.25) {
+                        window._twistConsumed = true;
+                        setLayoutLandscape(!layoutLandscape);
+                    }
+                }, { passive: true });
+                function twistReset() { twistPrevAngle = null; twistAccum = 0; }
+                displayArea.addEventListener('touchend', twistReset, { passive: true });
+                displayArea.addEventListener('touchcancel', twistReset, { passive: true });
+            })();
+
             // タッチ
             slider.addEventListener('touchstart',  sliderPointerStart, { passive: false });
             slider.addEventListener('touchmove',   sliderPointerMove,  { passive: false });
@@ -3534,7 +3936,7 @@ document.getElementById('btnRedo').addEventListener('click', redo);
             ro.observe(inputArea);
 
             window.addEventListener('resize', function() {
-                if (!userMoved) {
+                if (!layoutLandscape && !userMoved) {
                     displayHeight = calcDefaultDisplayHeight();
                     displayArea.style.height = displayHeight + 'px';
                 }
@@ -3543,8 +3945,10 @@ document.getElementById('btnRedo').addEventListener('click', redo);
             window.addEventListener('orientationchange', function() {
                 userMoved = false;
                 setTimeout(function() {
-                    displayHeight = calcDefaultDisplayHeight();
-                    displayArea.style.height = displayHeight + 'px';
+                    if (!layoutLandscape) {
+                        displayHeight = calcDefaultDisplayHeight();
+                        displayArea.style.height = displayHeight + 'px';
+                    }
                     checkLayout();
                 }, 100);
             });
@@ -3984,6 +4388,7 @@ document.getElementById('btnRedo').addEventListener('click', redo);
                         }
                     }
                 } else if (e.touches.length === 2) {
+                    if (window._twistConsumed) return;
                     const dist = getTouchDist(e.touches);
                     const mx = (e.touches[0].clientX + e.touches[1].clientX) / 2;
                     const my = (e.touches[0].clientY + e.touches[1].clientY) / 2;
