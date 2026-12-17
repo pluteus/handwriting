@@ -846,6 +846,33 @@
             background: #000000;
         }
 
+        /* フルスクリーン中も横向きレイアウト（grid）と回転フレームを維持 */
+        body.fullscreen.layout-landscape {
+            display: grid;
+        }
+        body.fullscreen.rot-90, body.fullscreen.rot-270 {
+            width: 100vh;
+            width: 100dvh;
+            height: 100vw;
+            height: 100dvw;
+            right: auto;
+            bottom: auto;
+        }
+        body.fullscreen.rot-90 {
+            top: 0;
+            left: 100vw;
+            left: 100dvw;
+        }
+        body.fullscreen.rot-270 {
+            top: 100vh;
+            top: 100dvh;
+            left: 0;
+        }
+        body.fullscreen.rot-180 {
+            top: 0;
+            left: 0;
+        }
+
         body.dark-theme .toolbar {
             background: #1a1a1a;
             border-bottom: 1px solid #333333;
@@ -3661,6 +3688,36 @@ document.getElementById('btnRedo').addEventListener('click', redo);
 
         updateActiveState();
 
+        // === ツールバーのドラッグスクロール（画面回転中も効くよう自前実装） ===
+        (function() {
+            const toolbar = document.querySelector('.toolbar');
+            if (!toolbar) return;
+            toolbar.style.touchAction = 'none';
+            let dragging = false, startX = 0, startY = 0, startScroll = 0, moved = false;
+            toolbar.addEventListener('pointerdown', function(e) {
+                dragging = true; moved = false;
+                startX = e.clientX; startY = e.clientY;
+                startScroll = toolbar.scrollLeft;
+            });
+            toolbar.addEventListener('pointermove', function(e) {
+                if (!dragging) return;
+                const d = window.__rotDelta(e.clientX - startX, e.clientY - startY);
+                if (Math.abs(d.dx) > 6) moved = true;
+                if (moved) toolbar.scrollLeft = startScroll - d.dx;
+            });
+            function endDrag() { dragging = false; }
+            toolbar.addEventListener('pointerup', endDrag);
+            toolbar.addEventListener('pointercancel', endDrag);
+            // ドラッグ直後のクリックでボタンが誤作動しないように抑止
+            toolbar.addEventListener('click', function(e) {
+                if (moved) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    moved = false;
+                }
+            }, true);
+        })();
+
         // === ボタン連続タップ対応（拡大防止＋連打動作） ===
         // touchstart で即アクション実行 → touchend で click を preventDefault して二重動作を防ぐ
         // これによりダブルタップによる画面拡大を防止しつつ、連打でも毎回動作する
@@ -3767,7 +3824,11 @@ document.getElementById('btnRedo').addEventListener('click', redo);
             } catch (e) { /* ignore */ }
             window.__onRotationChanged = function() {
                 userMoved = false;
-                checkLayout();
+                if (document.body.classList.contains('fullscreen') && !layoutLandscape()) {
+                    recalcFullscreenHeight();
+                } else {
+                    checkLayout();
+                }
             };
             let displayHeight = calcDefaultDisplayHeight();
             displayArea.style.flex   = 'none';
@@ -4029,6 +4090,11 @@ document.getElementById('btnRedo').addEventListener('click', redo);
             ro.observe(inputArea);
 
             window.addEventListener('resize', function() {
+                if (document.body.classList.contains('fullscreen')) {
+                    if (!layoutLandscape()) recalcFullscreenHeight();
+                    else checkLayout();
+                    return;
+                }
                 if (!layoutLandscape() && !userMoved) {
                     displayHeight = calcDefaultDisplayHeight();
                     displayArea.style.height = displayHeight + 'px';
@@ -4038,6 +4104,11 @@ document.getElementById('btnRedo').addEventListener('click', redo);
             window.addEventListener('orientationchange', function() {
                 userMoved = false;
                 setTimeout(function() {
+                    if (document.body.classList.contains('fullscreen')) {
+                        if (!layoutLandscape()) recalcFullscreenHeight();
+                        else checkLayout();
+                        return;
+                    }
                     if (!layoutLandscape()) {
                         displayHeight = calcDefaultDisplayHeight();
                         displayArea.style.height = displayHeight + 'px';
