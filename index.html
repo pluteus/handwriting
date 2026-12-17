@@ -372,8 +372,8 @@
 
         /* === フルスクリーン（ツールバーは表示したまま） === */
 
-        body.fullscreen .display-area {
-            padding: 10px;
+        body.fullscreen .zoom-container {
+            padding: 10px 10px 60px;
         }
 
         body.fullscreen .guide-text {
@@ -405,23 +405,18 @@
         /* === 表示エリア === */
         .display-area {
             background: #ffffff;
-            padding: 20px;
+            padding: 0;
             overflow: auto;
             position: relative;
-            padding-bottom: 60px;
             -webkit-overflow-scrolling: touch;
             touch-action: none;
-            scrollbar-width: none;
-            -ms-overflow-style: none;
-        }
-        .display-area::-webkit-scrollbar {
-            display: none;
         }
 
         .zoom-container {
             transform-origin: top left;
             display: inline-block;
             min-width: 100%;
+            padding: 20px 20px 60px;
         }
 
         .char-item.selected,
@@ -839,8 +834,8 @@
             flex-direction: column;
         }
 
-        body.fullscreen .display-area {
-            padding: 10px;
+        body.fullscreen .zoom-container {
+            padding: 10px 10px 60px;
         }
 
         body.fullscreen .input-area {
@@ -1344,7 +1339,8 @@ const MAX_HISTORY = 100;
                 autoSaveNote: '開いているメモを編集の数秒後に自動保存し、他の端末での変更も自動で取り込みます。',
                 syncAutoSaved: '自動保存しました: ',
                 syncRemoteUpdated: '他の端末の変更を取り込みました: ',
-                syncConflictSaved: '競合したため、こちらの内容を別メモとして保存しました: '
+                syncConflictSaved: '競合したため、こちらの内容を別メモとして保存しました: ',
+                syncAutoSaveNeedLink: '自動保存は、ドライブのメモを開くか一度「保存」すると有効になります。'
             },
             en: {
                 settingsTitle: 'Settings', tabBasic: 'Basic', tabUi: 'UI', tabVoice: 'Voice input',
@@ -1397,7 +1393,8 @@ const MAX_HISTORY = 100;
                 autoSaveNote: 'The open memo is auto-saved a few seconds after editing, and changes from other devices are pulled in automatically.',
                 syncAutoSaved: 'Auto-saved: ',
                 syncRemoteUpdated: 'Pulled in changes from another device: ',
-                syncConflictSaved: 'Conflict: your version was saved as a separate memo: '
+                syncConflictSaved: 'Conflict: your version was saved as a separate memo: ',
+                syncAutoSaveNeedLink: 'Auto-save starts after you open a Drive memo or save once.'
             },
             zh: {"settingsTitle": "设置", "tabBasic": "基本", "tabUi": "界面", "tabVoice": "语音输入", "lblTheme": "主题", "themeSystem": "系统", "themeLight": "浅色", "themeDark": "深色", "lblAutoTime": "自动确认时间", "unitSec": "秒", "lblPropMargin": "比例边距", "lblCharRes": "文字分辨率", "lblTomehane": "顿笔/提笔/扫笔", "lblBrushWidth": "笔画粗细", "lblUiLang": "显示语言", "uiLangSystem": "系统语言", "voiceNote": "使用系统自带的语音识别（Chrome 为 Google 语音输入，Safari 为 Apple 听写）。无需 API 密钥。不支持的浏览器无法使用。也可以通过键盘应用的麦克风按钮（如 Gboard）输入。", "lblVoiceLang": "语言", "voiceLangAuto": "系统语言", "btnVoiceTest": "检查支持", "voiceLangNote": "语音识别使用的语言。如果日语被转写成罗马字，请选择日语。", "kbPlaceholder": "键盘输入：输入的文字会插入到光标处", "lblCanvasL": "左", "lblCanvasR": "右", "guideA": "在一边书写，在另一边书写即确认 / ", "guideB": " 秒自动确认", "titleSelectAll": "全选", "titleTheme": "切换主题", "titleHelp": "帮助", "shareFallback": "无法使用分享功能，已改为下载图片。请手动上传到 Google Keep。", "vTestAndroid": "支持 Android 语音识别。直接点 🎤 按钮即可使用。", "vTestBrowser": "此浏览器支持系统语音识别。直接点 🎤 按钮即可使用。", "vTestNone": "此浏览器不支持系统语音识别（SpeechRecognition）。请使用 Chrome 或 Safari。也可以通过键盘应用的麦克风按钮输入。", "vListening": "正在聆听… 说完后会自动输入（点 🎤 也可停止）。", "vErrGeneric": "语音识别出错。", "vErrStart": "无法启动系统语音识别。", "vNotSupported": "此浏览器不支持系统语音识别。请使用 Chrome 或 Safari，或通过键盘应用的麦克风按钮输入。", "vErrMic": "麦克风未获许可。请检查浏览器设置。", "vErrNoSpeech": "未能识别语音。", "vErrPrefix": "语音识别出错：", "tabSync": "同步", "lblSyncClientId": "OAuth 客户端 ID", "syncClientIdNote": "已内置客户端 ID。仅当想使用自己的 Google Cloud 项目时才需要改成其他 ID。", "btnSyncLogin": "使用 Google 登录", "btnSyncLogout": "退出登录", "lblSyncCurrent": "当前备忘录", "btnSyncSave": "保存", "btnSyncSaveAs": "另存为", "btnSyncNew": "新建备忘录", "btnSyncRefresh": "刷新列表", "lblSyncList": "云端硬盘中的备忘录", "syncUnsaved": "（未保存）", "syncLoggedInAs": "已登录：", "syncNeedClientId": "请输入客户端 ID。", "syncLoggingIn": "正在登录…", "syncLoginFailed": "登录失败：", "syncLoadingList": "正在加载列表…", "syncListEmpty": "还没有备忘录。", "syncOpen": "打开", "syncDelete": "删除", "syncSaving": "正在保存…", "syncSaved": "已保存：", "syncSaveFailed": "保存失败：", "syncOpening": "正在打开…", "syncOpened": "已打开：", "syncOpenFailed": "无法打开：", "syncConfirmReplace": "有未保存的更改。要替换当前备忘录吗？", "syncConfirmNew": "有未保存的更改。要新建备忘录吗？（当前内容将被清除）", "syncConfirmDelete": "要从云端硬盘删除此备忘录吗？：", "syncDeleted": "已删除：", "syncDeleteFailed": "删除失败：", "syncPromptName": "请输入备忘录名称", "syncConfirmOverwrite": "已有同名备忘录。要覆盖吗？：", "syncTokenExpired": "登录已过期。请重新登录。", "lblAutoSave": "自动保存与共同编辑", "autoSaveNote": "打开的备忘录会在编辑数秒后自动保存，其他设备上的更改也会自动同步进来。", "syncAutoSaved": "已自动保存：", "syncRemoteUpdated": "已同步其他设备的更改：", "syncConflictSaved": "发生冲突：你的版本已另存为单独的备忘录："},
             ko: {"settingsTitle": "설정", "tabBasic": "기본", "tabUi": "UI", "tabVoice": "음성 입력", "lblTheme": "테마", "themeSystem": "시스템", "themeLight": "라이트", "themeDark": "다크", "lblAutoTime": "자동 확정 시간", "unitSec": "초", "lblPropMargin": "비례 여백", "lblCharRes": "문자 해상도", "lblTomehane": "멈춤/삐침/흘림", "lblBrushWidth": "획 굵기", "lblUiLang": "표시 언어", "uiLangSystem": "시스템 언어", "voiceNote": "OS 표준 음성 인식을 사용합니다(Chrome은 Google 음성 입력, Safari는 Apple 받아쓰기). API 키는 필요 없습니다. 지원하지 않는 브라우저에서는 사용할 수 없습니다. 키보드 앱의 마이크 버튼(Gboard 등)으로도 입력할 수 있습니다.", "lblVoiceLang": "언어", "voiceLangAuto": "시스템 언어", "btnVoiceTest": "지원 확인", "voiceLangNote": "음성 인식에 사용할 언어입니다. 일본어가 로마자로 전사되면 일본어를 선택하세요.", "kbPlaceholder": "키보드 입력: 입력한 문자가 커서 위치에 들어갑니다", "lblCanvasL": "왼쪽", "lblCanvasR": "오른쪽", "guideA": "한쪽에 쓰고 다른 쪽에 쓰면 확정 / ", "guideB": "초 후 자동 확정", "titleSelectAll": "전체 선택", "titleTheme": "테마 전환", "titleHelp": "도움말", "shareFallback": "공유를 사용할 수 없어 이미지를 다운로드했습니다. Google Keep에 수동으로 업로드하세요.", "vTestAndroid": "Android 음성 인식을 사용할 수 있습니다. 🎤 버튼을 누르세요.", "vTestBrowser": "이 브라우저는 OS 음성 인식을 지원합니다. 🎤 버튼을 누르세요.", "vTestNone": "이 브라우저는 OS 음성 인식(SpeechRecognition)을 지원하지 않습니다. Chrome 또는 Safari를 사용하세요. 키보드 앱의 마이크 버튼으로도 입력할 수 있습니다.", "vListening": "듣는 중… 말을 마치면 자동으로 입력됩니다(🎤로 중지 가능).", "vErrGeneric": "음성 인식 오류가 발생했습니다.", "vErrStart": "OS 음성 인식을 시작할 수 없습니다.", "vNotSupported": "이 브라우저에서는 음성 인식을 지원하지 않습니다. Chrome이나 Safari를 사용하거나 키보드 앱의 마이크 버튼을 사용하세요.", "vErrMic": "마이크 사용이 거부되었습니다. 브라우저 설정을 확인하세요.", "vErrNoSpeech": "음성을 인식하지 못했습니다.", "vErrPrefix": "음성 인식 오류: ", "tabSync": "동기화", "lblSyncClientId": "OAuth 클라이언트 ID", "syncClientIdNote": "클라이언트 ID가 내장되어 있습니다. 자신의 Google Cloud 프로젝트를 사용할 때만 다른 ID로 바꾸세요.", "btnSyncLogin": "Google로 로그인", "btnSyncLogout": "로그아웃", "lblSyncCurrent": "현재 메모", "btnSyncSave": "저장", "btnSyncSaveAs": "다른 이름으로 저장", "btnSyncNew": "새 메모", "btnSyncRefresh": "목록 새로고침", "lblSyncList": "드라이브의 메모", "syncUnsaved": "(저장 안 됨)", "syncLoggedInAs": "로그인 중: ", "syncNeedClientId": "클라이언트 ID를 입력하세요.", "syncLoggingIn": "로그인 중…", "syncLoginFailed": "로그인 실패: ", "syncLoadingList": "목록 불러오는 중…", "syncListEmpty": "아직 메모가 없습니다.", "syncOpen": "열기", "syncDelete": "삭제", "syncSaving": "저장 중…", "syncSaved": "저장했습니다: ", "syncSaveFailed": "저장 실패: ", "syncOpening": "여는 중…", "syncOpened": "열었습니다: ", "syncOpenFailed": "열 수 없습니다: ", "syncConfirmReplace": "저장하지 않은 변경이 있습니다. 현재 메모를 교체하시겠습니까?", "syncConfirmNew": "저장하지 않은 변경이 있습니다. 새 메모를 만드시겠습니까? (현재 내용은 지워집니다)", "syncConfirmDelete": "이 메모를 드라이브에서 삭제하시겠습니까?: ", "syncDeleted": "삭제했습니다: ", "syncDeleteFailed": "삭제 실패: ", "syncPromptName": "메모 이름을 입력하세요", "syncConfirmOverwrite": "같은 이름의 메모가 있습니다. 덮어쓰시겠습니까?: ", "syncTokenExpired": "세션이 만료되었습니다. 다시 로그인하세요.", "lblAutoSave": "자동 저장·공동 편집", "autoSaveNote": "열려 있는 메모는 편집 후 몇 초 뒤 자동 저장되고, 다른 기기의 변경도 자동으로 가져옵니다.", "syncAutoSaved": "자동 저장했습니다: ", "syncRemoteUpdated": "다른 기기의 변경을 가져왔습니다: ", "syncConflictSaved": "충돌: 이 기기의 내용을 별도 메모로 저장했습니다: "},
@@ -2060,6 +2057,7 @@ function redo() {
 
             scrollCursorIntoView();
             updateActiveState();
+            saveToLocalStorage();
         }
 
         function finalizeAll() {
@@ -3474,12 +3472,27 @@ document.getElementById('btnRedo').addEventListener('click', redo);
             }
             window.__onMemoEdited = function() {
                 if (applyingRemote) return;
-                if (canAutoSync() && isDirty()) scheduleAutoSave();
+                if (state.autoSave === false || !state.loggedIn) return;
+                if (!state.currentFileId) {
+                    // 未リンクのメモは自動保存できない旨を同期タブに表示
+                    setStatus(window.__t('syncAutoSaveNeedLink'), false);
+                    return;
+                }
+                // 通知が変更適用前に来る場合があるため、dirty判定は実行時に行う
+                scheduleAutoSave();
             };
             function autoSaveNow() {
                 autoSaveTimer = null;
-                if (!canAutoSync() || !isDirty()) return;
+                if (state.autoSave === false || !state.loggedIn || !state.currentFileId) return;
+                if (!isDirty()) return;
                 if (busy) { scheduleAutoSave(); return; }
+                if (!canAutoSync()) {
+                    if (hasNativeDrive()) return; // Androidは同期タブを開いて接続
+                    getToken(false).then(function() { autoSaveNow(); }).catch(function() {
+                        setStatus(window.__t('syncTokenExpired'), false);
+                    });
+                    return;
+                }
                 busy = true;
                 const htmlSnapshot = currentHtml();
                 const name = state.currentName;
@@ -3518,6 +3531,9 @@ document.getElementById('btnRedo').addEventListener('click', redo);
                     });
             }
             function pollRemote() {
+                if (state.autoSave !== false && state.loggedIn && state.currentFileId && isDirty() && !busy) {
+                    scheduleAutoSave();
+                }
                 if (!canAutoSync() || busy) return;
                 if (document.visibilityState && document.visibilityState !== 'visible') return;
                 driveJson('https://www.googleapis.com/drive/v3/files/' + state.currentFileId + '?fields=id,name,modifiedTime')
@@ -4469,7 +4485,7 @@ document.getElementById('btnRedo').addEventListener('click', redo);
                     // === 左端余白タップ／スワイプによる行選択 ===
                     const daRectM = displayArea.getBoundingClientRect();
                     const localM = window.__rotPoint(t.clientX, t.clientY, daRectM);
-                    if (localM.x >= 0 && localM.x < getZoomPadding().left) {
+                    if (localM.x >= 0 && localM.x < 20 * currentScale) {
                         cancelLongPress();
                         mode = 'margin_selecting';
                         marginStartLineIndex = lineIndexAtPoint(t.clientX, t.clientY);
