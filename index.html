@@ -283,7 +283,32 @@
             margin-top: 2px;
         }
 
-        /* === 横向きレイアウト（2本指ツイストで切替） === */
+        /* === 画面回転（2本指ツイストで90°ずつ回転） === */
+        body.rot-90, body.rot-270 {
+            position: fixed;
+            width: 100vh;
+            width: 100dvh;
+            height: 100vw;
+            height: 100dvw;
+            transform-origin: top left;
+        }
+        body.rot-90 {
+            top: 0;
+            left: 100vw;
+            left: 100dvw;
+            transform: rotate(90deg);
+        }
+        body.rot-270 {
+            top: 100vh;
+            top: 100dvh;
+            left: 0;
+            transform: rotate(-90deg);
+        }
+        body.rot-180 {
+            transform: rotate(180deg);
+        }
+
+        /* === 横向きレイアウト（罫線エリア左・手書きパッド右） === */
         body.layout-landscape {
             display: grid;
             grid-template-columns: minmax(0, 1fr) 28px var(--right-w, 340px);
@@ -1391,6 +1416,62 @@ const MAX_HISTORY = 100;
         }
         window.__applyUiLang = applyUiLang;
 
+        // === 画面回転（2本指ツイストで90°ずつ） ===
+        // rotState: 0 / 90 / 180 / 270。90・270では横長フレームになり
+        // 横向きレイアウトが効く。端末自体が横向きのときも横向きレイアウト。
+        window.__rotState = 0;
+        try {
+            const savedRot = parseInt(localStorage.getItem('hashirigaki-rotation-v1'), 10);
+            if (savedRot === 90 || savedRot === 180 || savedRot === 270) {
+                window.__rotState = savedRot;
+            } else if (localStorage.getItem('hashirigaki-layout-v1') === 'landscape') {
+                window.__rotState = 90; // 旧レイアウト設定から移行
+            }
+        } catch (e) { /* ignore */ }
+        window.__isLandscapeLayout = function() {
+            if (window.__rotState === 90 || window.__rotState === 270) return true;
+            return window.innerWidth > window.innerHeight;
+        };
+        window.__frameW = function() {
+            return (window.__rotState === 90 || window.__rotState === 270)
+                ? window.innerHeight : window.innerWidth;
+        };
+        function applyRotation() {
+            const r = window.__rotState;
+            document.body.classList.toggle('rot-90', r === 90);
+            document.body.classList.toggle('rot-180', r === 180);
+            document.body.classList.toggle('rot-270', r === 270);
+            document.body.classList.toggle('layout-landscape', window.__isLandscapeLayout());
+            if (window.__onRotationChanged) window.__onRotationChanged();
+        }
+        window.__setRotation = function(deg) {
+            window.__rotState = ((deg % 360) + 360) % 360;
+            try { localStorage.setItem('hashirigaki-rotation-v1', String(window.__rotState)); } catch (e) { /* ignore */ }
+            applyRotation();
+        };
+        // ビューポート座標 → 要素ローカル座標（回転を逆変換）
+        window.__rotPoint = function(clientX, clientY, rect) {
+            switch (window.__rotState) {
+                case 90:  return { x: clientY - rect.top,    y: rect.right - clientX };
+                case 180: return { x: rect.right - clientX,  y: rect.bottom - clientY };
+                case 270: return { x: rect.bottom - clientY, y: clientX - rect.left };
+                default:  return { x: clientX - rect.left,   y: clientY - rect.top };
+            }
+        };
+        // ビューポート上の移動量 → ローカル軸の移動量
+        window.__rotDelta = function(dx, dy) {
+            switch (window.__rotState) {
+                case 90:  return { dx: dy,  dy: -dx };
+                case 180: return { dx: -dx, dy: -dy };
+                case 270: return { dx: -dy, dy: dx };
+                default:  return { dx: dx,  dy: dy };
+            }
+        };
+        applyRotation();
+        window.addEventListener('resize', function() {
+            document.body.classList.toggle('layout-landscape', window.__isLandscapeLayout());
+        });
+
         // === 筆文字ストローク管理 ===
         // 各ストローク: { points: [{x,y,pressure,time}], ...}
         let strokes1 = []; // canvas1のストローク履歴
@@ -1416,23 +1497,28 @@ function scrollCursorIntoView() {
         const areaRect = displayArea.getBoundingClientRect();
         const curRect  = cur.getBoundingClientRect();
         const margin   = 8; // px：端からの余白
+        // 回転を考慮してカーソル位置をローカル座標に変換
+        const p1 = window.__rotPoint(curRect.left, curRect.top, areaRect);
+        const p2 = window.__rotPoint(curRect.right, curRect.bottom, areaRect);
+        const curL = Math.min(p1.x, p2.x), curR = Math.max(p1.x, p2.x);
+        const curT = Math.min(p1.y, p2.y), curB = Math.max(p1.y, p2.y);
+        const viewW = displayArea.clientWidth, viewH = displayArea.clientHeight;
 
         // 縦：上にはみ出ている
-        if (curRect.top < areaRect.top) {
-            displayArea.scrollTop -= (areaRect.top - curRect.top) + margin;
+        if (curT < 0) {
+            displayArea.scrollTop += curT - margin;
         }
         // 縦：下にはみ出ている
-        else if (curRect.bottom > areaRect.bottom) {
-            displayArea.scrollTop += (curRect.bottom - areaRect.bottom) + margin;
+        else if (curB > viewH) {
+            displayArea.scrollTop += (curB - viewH) + margin;
         }
 
         // 横：左にはみ出ている
-        if (curRect.left < areaRect.left) {
-            displayArea.scrollLeft -= (areaRect.left - curRect.left) + margin;
+        if (curL < 0) {
+            displayArea.scrollLeft += curL - margin;
         }
-        // 横：右にはみ出ている
-        else if (curRect.right > areaRect.right) {
-            displayArea.scrollLeft += (curRect.right - areaRect.right) + margin;
+        else if (curR > viewW) {
+            displayArea.scrollLeft += (curR - viewW) + margin;
         }
     });
 }
@@ -1569,9 +1655,12 @@ function redo() {
                 clientY = e.clientY;
             }
 
+            const local = window.__rotPoint(clientX, clientY, rect);
+            const localW = (window.__rotState === 90 || window.__rotState === 270) ? rect.height : rect.width;
+            const localH = (window.__rotState === 90 || window.__rotState === 270) ? rect.width : rect.height;
             return {
-                x: (clientX - rect.left) * (canvas.width / rect.width),
-                y: (clientY - rect.top) * (canvas.height / rect.height)
+                x: local.x * (canvas.width / localW),
+                y: local.y * (canvas.height / localH)
             };
         }
 
@@ -1994,7 +2083,7 @@ function redo() {
             }
         }
 
-        function moveCursorToNearestPosition(lineElement, tapX) {
+        function moveCursorToNearestPosition(lineElement, tapX, tapY) {
 //          【最優先追加】カーソルが移動したときは、理由を問わず画面上のすべての範囲選択を強制解除する
             document.querySelectorAll('.char-item.selected, .space-char.selected').forEach(el => el.classList.remove('selected'));
             
@@ -2014,19 +2103,28 @@ function redo() {
                 let closestIndex = 0;
                 let minDistance = Infinity;
 
+                const vertical = (window.__rotState === 90 || window.__rotState === 270);
+                const tapPos = vertical ? tapY : tapX;
                 for (let i = 0; i <= children.length; i++) {
                     let refX;
                     if (i === 0) {
-                        refX = children[0].getBoundingClientRect().left;
+                        const r0 = children[0].getBoundingClientRect();
+                        refX = vertical ? (window.__rotState === 90 ? r0.top : r0.bottom)
+                                        : (window.__rotState === 180 ? r0.right : r0.left);
                     } else if (i === children.length) {
-                        refX = children[children.length - 1].getBoundingClientRect().right;
+                        const rL = children[children.length - 1].getBoundingClientRect();
+                        refX = vertical ? (window.__rotState === 90 ? rL.bottom : rL.top)
+                                        : (window.__rotState === 180 ? rL.left : rL.right);
                     } else {
                         const leftRect = children[i - 1].getBoundingClientRect();
                         const rightRect = children[i].getBoundingClientRect();
-                        refX = (leftRect.right + rightRect.left) / 2;
+                        refX = vertical ? (leftRect.bottom + rightRect.top) / 2
+                                        : (leftRect.right + rightRect.left) / 2;
+                        if (window.__rotState === 270) refX = (leftRect.top + rightRect.bottom) / 2;
+                        if (window.__rotState === 180) refX = (leftRect.left + rightRect.right) / 2;
                     }
 
-                    const distance = Math.abs(tapX - refX);
+                    const distance = Math.abs(tapPos - refX);
                     if (distance < minDistance) {
                         minDistance = distance;
                         closestIndex = i;
@@ -2055,8 +2153,7 @@ function redo() {
                 // ここではシンプルに上書き可能な形、または通常のclick登録としています
                 line.onclick = function(e) {
                     // 子要素（文字など）ではなく行自体がクリックを拾えるようにする
-                    const tapX = e.clientX;
-                    moveCursorToNearestPosition(line, tapX);
+                    moveCursorToNearestPosition(line, e.clientX, e.clientY);
                 };
             });
         }
@@ -2695,7 +2792,7 @@ document.getElementById('btnRedo').addEventListener('click', redo);
                 let width = padding * 2;
                 chars.forEach(char => {
                     const rect = char.getBoundingClientRect();
-                    width += rect.width + 4;
+                    width += char.offsetWidth + 4;
                 });
                 if (width > maxWidth) maxWidth = width;
             });
@@ -2730,7 +2827,7 @@ document.getElementById('btnRedo').addEventListener('click', redo);
                             x += w + 4;
                         } else if (char.classList.contains('text-char')) {
                             // キーボード入力のテキスト文字は文字として描く
-                            const w = char.getBoundingClientRect().width;
+                            const w = char.offsetWidth;
                             cctx.fillStyle = '#000000';
                             cctx.font = '26px sans-serif';
                             cctx.fillText(char.textContent, x, y + 28);
@@ -3660,24 +3757,18 @@ document.getElementById('btnRedo').addEventListener('click', redo);
             }
 
             let userMoved     = false;
-            // 横向きレイアウト（罫線エリア左・手書きパッド右）。2本指ツイストで切替。
-            let layoutLandscape = false;
-            try { layoutLandscape = localStorage.getItem('hashirigaki-layout-v1') === 'landscape'; } catch (e) { /* ignore */ }
-            if (layoutLandscape) document.body.classList.add('layout-landscape');
+            // 横向きレイアウト判定（回転90/270、または端末自体が横向き）
+            function layoutLandscape() { return window.__isLandscapeLayout(); }
             try {
                 const savedRightW = parseInt(localStorage.getItem('hashirigaki-right-w-v1'), 10);
                 if (savedRightW >= 200 && savedRightW <= 1200) {
                     document.body.style.setProperty('--right-w', savedRightW + 'px');
                 }
             } catch (e) { /* ignore */ }
-            function setLayoutLandscape(on) {
-                layoutLandscape = !!on;
-                document.body.classList.toggle('layout-landscape', layoutLandscape);
-                try { localStorage.setItem('hashirigaki-layout-v1', layoutLandscape ? 'landscape' : 'portrait'); } catch (e) { /* ignore */ }
+            window.__onRotationChanged = function() {
                 userMoved = false;
                 checkLayout();
-            }
-            window.__setLayoutLandscape = setLayoutLandscape;
+            };
             let displayHeight = calcDefaultDisplayHeight();
             displayArea.style.flex   = 'none';
             displayArea.style.height = displayHeight + 'px';
@@ -3686,7 +3777,7 @@ document.getElementById('btnRedo').addEventListener('click', redo);
             window._dividerDragging = false;
 
             function checkLayout() {
-                if (layoutLandscape) {
+                if (layoutLandscape()) {
                     const availW = Math.max(80, inputArea.clientWidth - PADDING);
                     const btnSizeL = Math.max(40, Math.min(64, Math.floor(availW / 5)));
                     const availH = Math.max(80, inputArea.clientHeight - PADDING - 8 - btnSizeL);
@@ -3810,8 +3901,9 @@ document.getElementById('btnRedo').addEventListener('click', redo);
             function sliderPointerMove(e) {
                 if (!sliderDragging) return;
                 const pt  = e.touches ? e.touches[0] : e;
-                const dx  = pt.clientX - sliderStartX;
-                const dy  = pt.clientY - sliderStartY;
+                const localDelta = window.__rotDelta(pt.clientX - sliderStartX, pt.clientY - sliderStartY);
+                const dx  = localDelta.dx;
+                const dy  = localDelta.dy;
 
                 // 方向をまだ決めていない場合
                 if (!sliderDir) {
@@ -3823,11 +3915,11 @@ document.getElementById('btnRedo').addEventListener('click', redo);
                     slider.classList.toggle('lr-active', sliderDir === 'lr');
                 }
 
-                if (layoutLandscape) {
+                if (layoutLandscape()) {
                     if (sliderDir === 'lr') {
                         // 左右ドラッグ → 右カラム（手書きパッド）の幅調整
                         let newRightW = sliderStartRightW - dx;
-                        newRightW = Math.max(200, Math.min(window.innerWidth - 240, newRightW));
+                        newRightW = Math.max(200, Math.min(window.__frameW() - 240, newRightW));
                         document.body.style.setProperty('--right-w', newRightW + 'px');
                         try { localStorage.setItem('hashirigaki-right-w-v1', String(Math.round(newRightW))); } catch (err) { /* ignore */ }
                         userMoved = true;
@@ -3907,7 +3999,8 @@ document.getElementById('btnRedo').addEventListener('click', redo);
                     // ピンチズームと区別するため、指間距離が大きく変わっていない時だけ判定
                     if (Math.abs(twistAccum) >= 35 && ratio > 0.8 && ratio < 1.25) {
                         window._twistConsumed = true;
-                        setLayoutLandscape(!layoutLandscape);
+                        // ひねった方向に画面ごと90°回転（横長フレーム＋横向きレイアウト）
+                        window.__setRotation(window.__rotState + (twistAccum > 0 ? 90 : -90));
                     }
                 }, { passive: true });
                 function twistReset() { twistPrevAngle = null; twistAccum = 0; }
@@ -3936,7 +4029,7 @@ document.getElementById('btnRedo').addEventListener('click', redo);
             ro.observe(inputArea);
 
             window.addEventListener('resize', function() {
-                if (!layoutLandscape && !userMoved) {
+                if (!layoutLandscape() && !userMoved) {
                     displayHeight = calcDefaultDisplayHeight();
                     displayArea.style.height = displayHeight + 'px';
                 }
@@ -3945,7 +4038,7 @@ document.getElementById('btnRedo').addEventListener('click', redo);
             window.addEventListener('orientationchange', function() {
                 userMoved = false;
                 setTimeout(function() {
-                    if (!layoutLandscape) {
+                    if (!layoutLandscape()) {
                         displayHeight = calcDefaultDisplayHeight();
                         displayArea.style.height = displayHeight + 'px';
                     }
@@ -4057,18 +4150,19 @@ document.getElementById('btnRedo').addEventListener('click', redo);
                 return null;
             }
 
-            // Y座標から対象行のインデックスを求める（範囲外の場合は最も近い行）
-            function lineIndexAtY(y) {
+            // 座標から対象行のインデックスを求める（範囲外の場合は最も近い行）
+            function lineIndexAtPoint(x, y) {
                 const lines = Array.from(zoomContainer.querySelectorAll('.line'));
                 for (let i = 0; i < lines.length; i++) {
                     const r = lines[i].getBoundingClientRect();
-                    if (y >= r.top && y <= r.bottom) return i;
+                    if (x >= r.left && x <= r.right && y >= r.top && y <= r.bottom) return i;
                 }
                 let nearestIdx = -1, nearestDist = Infinity;
                 lines.forEach((line, i) => {
                     const r = line.getBoundingClientRect();
+                    const cx = (r.left + r.right) / 2;
                     const cy = (r.top + r.bottom) / 2;
-                    const d = Math.abs(cy - y);
+                    const d = Math.abs(cx - x) + Math.abs(cy - y);
                     if (d < nearestDist) { nearestDist = d; nearestIdx = i; }
                 });
                 return nearestIdx;
@@ -4127,13 +4221,13 @@ document.getElementById('btnRedo').addEventListener('click', redo);
                 }
                 
                 if (targetLine && targetLine.querySelectorAll('.char-item, .space-char').length === 0) {
-                    moveCursorToNearestPosition(targetLine, x);
+                    moveCursorToNearestPosition(targetLine, x, y);
                     return;
                 }
 
                 const els = Array.from(zoomContainer.querySelectorAll('.char-item, .space-char'));
                 if (els.length === 0) {
-                    if (lines.length > 0) moveCursorToNearestPosition(lines[0], x);
+                    if (lines.length > 0) moveCursorToNearestPosition(lines[0], x, y);
                     return;
                 }
                 
@@ -4290,11 +4384,11 @@ document.getElementById('btnRedo').addEventListener('click', redo);
 
                     // === 左端余白タップ／スワイプによる行選択 ===
                     const daRectM = displayArea.getBoundingClientRect();
-                    const zcRectM = zoomContainer.getBoundingClientRect();
-                    if (t.clientX >= daRectM.left && t.clientX < zcRectM.left) {
+                    const localM = window.__rotPoint(t.clientX, t.clientY, daRectM);
+                    if (localM.x >= 0 && localM.x < getZoomPadding().left) {
                         cancelLongPress();
                         mode = 'margin_selecting';
-                        marginStartLineIndex = lineIndexAtY(t.clientY);
+                        marginStartLineIndex = lineIndexAtPoint(t.clientX, t.clientY);
                         marginEndLineIndex = marginStartLineIndex;
                         if (marginStartLineIndex >= 0) {
                             selectLines(marginStartLineIndex, marginStartLineIndex);
@@ -4335,8 +4429,9 @@ document.getElementById('btnRedo').addEventListener('click', redo);
                     // ピンチ中心の下にある内容座標を記録
                     const daRect = displayArea.getBoundingClientRect();
                     const pad = getZoomPadding();
-                    pinchContentX = (mx - daRect.left + displayArea.scrollLeft - pad.left) / pinchStartScale;
-                    pinchContentY = (my - daRect.top  + displayArea.scrollTop  - pad.top)  / pinchStartScale;
+                    const localC = window.__rotPoint(mx, my, daRect);
+                    pinchContentX = (localC.x + displayArea.scrollLeft - pad.left) / pinchStartScale;
+                    pinchContentY = (localC.y + displayArea.scrollTop  - pad.top)  / pinchStartScale;
 
                     clearSelection();
                 }
@@ -4350,7 +4445,7 @@ document.getElementById('btnRedo').addEventListener('click', redo);
                     if (e.touches.length === 1) {
                         e.preventDefault();
                         const t = e.touches[0];
-                        const newIdx = lineIndexAtY(t.clientY);
+                        const newIdx = lineIndexAtPoint(t.clientX, t.clientY);
                         if (newIdx >= 0 && newIdx !== marginEndLineIndex) {
                             marginEndLineIndex = newIdx;
                             selectLines(marginStartLineIndex, marginEndLineIndex);
@@ -4376,10 +4471,9 @@ document.getElementById('btnRedo').addEventListener('click', redo);
                     }
 
                     if (mode === 'scrolling_1finger') {
-                        const scrollDX = t.clientX - scrollStartX;
-                        const scrollDY = t.clientY - scrollStartY;
-                        displayArea.scrollLeft = scrollOriginLeft - scrollDX;
-                        displayArea.scrollTop  = scrollOriginTop - scrollDY;
+                        const localScroll = window.__rotDelta(t.clientX - scrollStartX, t.clientY - scrollStartY);
+                        displayArea.scrollLeft = scrollOriginLeft - localScroll.dx;
+                        displayArea.scrollTop  = scrollOriginTop - localScroll.dy;
                     } else if (mode === 'selecting') {
                         const el = charAtPoint(t.clientX, t.clientY);
                         if (el && el !== selectEndEl) {
@@ -4406,8 +4500,9 @@ document.getElementById('btnRedo').addEventListener('click', redo);
                     // 記録した内容座標が現在の指の中心位置に来るようスクロール
                     const daRect = displayArea.getBoundingClientRect();
                     const pad = getZoomPadding();
-                    displayArea.scrollLeft = pinchContentX * currentScale + pad.left - (mx - daRect.left);
-                    displayArea.scrollTop  = pinchContentY * currentScale + pad.top  - (my - daRect.top);
+                    const localC = window.__rotPoint(mx, my, daRect);
+                    displayArea.scrollLeft = pinchContentX * currentScale + pad.left - localC.x;
+                    displayArea.scrollTop  = pinchContentY * currentScale + pad.top  - localC.y;
                 }
             }, { passive: false });
 
