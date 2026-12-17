@@ -410,6 +410,25 @@
             position: relative;
             -webkit-overflow-scrolling: touch;
             touch-action: none;
+            scrollbar-width: none;
+            -ms-overflow-style: none;
+        }
+        .display-area::-webkit-scrollbar {
+            display: none;
+        }
+        /* 自前スクロールスライダー（罫線エリアの端に沿って表示、回転追従） */
+        .scroll-thumb {
+            position: absolute;
+            background: rgba(120, 120, 120, 0.55);
+            border-radius: 4px;
+            z-index: 50;
+            touch-action: none;
+            cursor: pointer;
+        }
+        .scroll-thumb-v { width: 8px; right: 2px; }
+        .scroll-thumb-h { height: 8px; bottom: 2px; }
+        body.dark-theme .scroll-thumb {
+            background: rgba(200, 200, 200, 0.45);
         }
 
         .zoom-container {
@@ -3714,6 +3733,82 @@ document.getElementById('btnRedo').addEventListener('click', redo);
         }, { passive: false });
 
         updateActiveState();
+
+        // === 罫線エリアの自前スクロールスライダー ===
+        // ネイティブのオーバーレイスクロールバーは画面回転時に位置がずれるため、
+        // 罫線エリアの右端・下端に沿う自前スライダーを描画する（ドラッグ可）。
+        (function() {
+            const area = document.getElementById('displayArea');
+            if (!area) return;
+            const thumbV = document.createElement('div');
+            thumbV.className = 'scroll-thumb scroll-thumb-v';
+            const thumbH = document.createElement('div');
+            thumbH.className = 'scroll-thumb scroll-thumb-h';
+            area.appendChild(thumbV);
+            area.appendChild(thumbH);
+            function updateThumbs() {
+                const cw = area.clientWidth, ch = area.clientHeight;
+                const sw = area.scrollWidth, sh = area.scrollHeight;
+                if (sh > ch + 1) {
+                    const h = Math.max(40, ch * ch / sh);
+                    const y = (ch - h) * (area.scrollTop / (sh - ch));
+                    thumbV.style.display = 'block';
+                    thumbV.style.height = h + 'px';
+                    thumbV.style.top = (area.scrollTop + y) + 'px';
+                    thumbV.style.left = (area.scrollLeft + cw - 10) + 'px';
+                } else {
+                    thumbV.style.display = 'none';
+                }
+                if (sw > cw + 1) {
+                    const w = Math.max(40, cw * cw / sw);
+                    const x = (cw - w) * (area.scrollLeft / (sw - cw));
+                    thumbH.style.display = 'block';
+                    thumbH.style.width = w + 'px';
+                    thumbH.style.left = (area.scrollLeft + x) + 'px';
+                    thumbH.style.top = (area.scrollTop + ch - 10) + 'px';
+                } else {
+                    thumbH.style.display = 'none';
+                }
+            }
+            area.addEventListener('scroll', updateThumbs, { passive: true });
+            window.addEventListener('resize', updateThumbs);
+            setInterval(updateThumbs, 600);
+            updateThumbs();
+            function dragThumb(thumb, vertical) {
+                let startX = 0, startY = 0, startScroll = 0, dragging = false;
+                thumb.addEventListener('pointerdown', function(e) {
+                    dragging = true;
+                    startX = e.clientX; startY = e.clientY;
+                    startScroll = vertical ? area.scrollTop : area.scrollLeft;
+                    try { thumb.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
+                    e.preventDefault();
+                    e.stopPropagation();
+                });
+                thumb.addEventListener('pointermove', function(e) {
+                    if (!dragging) return;
+                    const d = window.__rotDelta(e.clientX - startX, e.clientY - startY);
+                    if (vertical) {
+                        const ch = area.clientHeight, sh = area.scrollHeight;
+                        const h = Math.max(40, ch * ch / sh);
+                        const ratio = (sh - ch) / Math.max(1, ch - h);
+                        area.scrollTop = startScroll + d.dy * ratio;
+                    } else {
+                        const cw = area.clientWidth, sw = area.scrollWidth;
+                        const w = Math.max(40, cw * cw / sw);
+                        const ratio = (sw - cw) / Math.max(1, cw - w);
+                        area.scrollLeft = startScroll + d.dx * ratio;
+                    }
+                    updateThumbs();
+                });
+                function end() { dragging = false; }
+                thumb.addEventListener('pointerup', end);
+                thumb.addEventListener('pointercancel', end);
+                thumb.addEventListener('touchstart', function(e) { e.stopPropagation(); }, { passive: true });
+                thumb.addEventListener('touchmove', function(e) { e.stopPropagation(); }, { passive: true });
+            }
+            dragThumb(thumbV, true);
+            dragThumb(thumbH, false);
+        })();
 
         // === ツールバーのドラッグスクロール（画面回転中も効くよう自前実装） ===
         (function() {
