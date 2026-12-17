@@ -350,7 +350,16 @@
         }
         body.layout-landscape .keyboard-input-bar { grid-area: kb; min-width: 0; }
         body.layout-landscape .voice-status { grid-area: voice; min-width: 0; }
-        body.layout-landscape .guide-text { grid-area: guide; min-width: 0; }
+        body.layout-landscape .guide-text {
+            grid-area: guide;
+            min-width: 0;
+            position: static;
+            transform: none;
+            padding: 2px 8px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
         body.layout-landscape .input-area {
             grid-area: input;
             flex-direction: column;
@@ -361,10 +370,7 @@
         }
         body.layout-landscape .buttons { flex-direction: row; }
 
-        /* === フルスクリーン === */
-        body.fullscreen .toolbar {
-            display: none;
-        }
+        /* === フルスクリーン（ツールバーは表示したまま） === */
 
         body.fullscreen .display-area {
             padding: 10px;
@@ -405,6 +411,11 @@
             padding-bottom: 60px;
             -webkit-overflow-scrolling: touch;
             touch-action: none;
+            scrollbar-width: none;
+            -ms-overflow-style: none;
+        }
+        .display-area::-webkit-scrollbar {
+            display: none;
         }
 
         .zoom-container {
@@ -4123,8 +4134,10 @@ document.getElementById('btnRedo').addEventListener('click', redo);
                     requestAnimationFrame(function() {
                         const sliderH = slider ? slider.offsetHeight : 28;
                         const kbBarH  = kbBar ? kbBar.offsetHeight : 0;
+                        const toolbarEl = document.querySelector('.toolbar');
+                        const toolbarH = toolbarEl ? toolbarEl.offsetHeight : 0;
                         const inputH  = document.querySelector('.input-area').offsetHeight;
-                        displayHeight = window.innerHeight - inputH - sliderH - kbBarH;
+                        displayHeight = window.innerHeight - inputH - sliderH - kbBarH - toolbarH;
                         userMoved     = false;
                         checkLayout();
                     });
