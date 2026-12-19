@@ -541,6 +541,7 @@
         }
 
         .canvas-label {
+            display: none;
             position: absolute;
             top: 4px;
             left: 4px;
@@ -587,6 +588,7 @@
         }
 
         .guide-text {
+            display: none;
             position: absolute;
             bottom: 10px;
             left: 50%;
@@ -1210,12 +1212,12 @@
 
     <div class="input-area">
         <div class="canvas-wrapper active" id="wrapper1">
-            <span class="canvas-label" id="lblCanvasL">左</span>
+            <span class="canvas-label" id="lblCanvasL"></span>
             <canvas id="canvas1" width="320" height="320"></canvas>
         </div>
 
         <div class="canvas-wrapper" id="wrapper2">
-            <span class="canvas-label" id="lblCanvasR">右</span>
+            <span class="canvas-label" id="lblCanvasR"></span>
             <canvas id="canvas2" width="320" height="320"></canvas>
         </div>
 
@@ -1227,7 +1229,7 @@
     </div>
 
     <div class="guide-text">
-        <span id="guideTextA">一方に書き、もう一方に書くと確定 / </span><span id="autoTimeDisplay">1</span><span id="guideTextB">秒で自動確定</span>
+        <span id="guideTextA"></span><span id="autoTimeDisplay"></span><span id="guideTextB"></span>
     </div>
 
     <script>
@@ -1522,9 +1524,26 @@ const MAX_HISTORY = 100;
             }
         };
         applyRotation();
-        window.addEventListener('resize', function() {
+        // 端末の持ち方による画面回転（縦横の反転）があった時点で、
+        // 2本指ツイストによる回転は0にリセットする（重複によるレイアウト崩れ防止）
+        let lastPhysicalLandscape = window.innerWidth > window.innerHeight;
+        function onPhysicalOrientationMaybeChanged() {
+            const nowLandscape = window.innerWidth > window.innerHeight;
+            if (nowLandscape !== lastPhysicalLandscape) {
+                lastPhysicalLandscape = nowLandscape;
+                if (window.__rotState !== 0) window.__setRotation(0);
+            }
             document.body.classList.toggle('layout-landscape', window.__isLandscapeLayout());
+        }
+        window.addEventListener('resize', onPhysicalOrientationMaybeChanged);
+        window.addEventListener('orientationchange', function() {
+            setTimeout(onPhysicalOrientationMaybeChanged, 50);
         });
+        if (screen.orientation && screen.orientation.addEventListener) {
+            screen.orientation.addEventListener('change', function() {
+                setTimeout(onPhysicalOrientationMaybeChanged, 50);
+            });
+        }
 
         // === 筆文字ストローク管理 ===
         // 各ストローク: { points: [{x,y,pressure,time}], ...}
