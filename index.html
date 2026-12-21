@@ -307,6 +307,17 @@
         body.rot-180 {
             transform: rotate(180deg);
         }
+        /* レイアウト回転中のアニメーション表示 */
+        body.rot-animating {
+            position: fixed !important;
+            transform-origin: top left;
+            transition: transform 0.5s cubic-bezier(0.4, 0, 0.2, 1),
+                        width 0.5s cubic-bezier(0.4, 0, 0.2, 1),
+                        height 0.5s cubic-bezier(0.4, 0, 0.2, 1),
+                        top 0.5s cubic-bezier(0.4, 0, 0.2, 1),
+                        left 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+            will-change: transform;
+        }
 
         /* === 横向きレイアウト（罫線エリア左・手書きパッド右） === */
         body.layout-landscape {
@@ -1500,10 +1511,44 @@ const MAX_HISTORY = 100;
             document.body.classList.toggle('layout-landscape', window.__isLandscapeLayout());
             if (window.__onRotationChanged) window.__onRotationChanged();
         }
+        let rotAnimTimer = null;
+        function rotGeometry(normalizedDeg, angleDeg) {
+            switch (normalizedDeg) {
+                case 90:  return { width: '100dvh', height: '100dvw', top: '0', left: '100dvw', transform: 'rotate(' + angleDeg + 'deg)' };
+                case 180: return { width: '100dvw', height: '100dvh', top: '100dvh', left: '100dvw', transform: 'rotate(' + angleDeg + 'deg)' };
+                case 270: return { width: '100dvh', height: '100dvw', top: '100dvh', left: '0', transform: 'rotate(' + angleDeg + 'deg)' };
+                default:  return { width: '100dvw', height: '100dvh', top: '0', left: '0', transform: 'rotate(' + angleDeg + 'deg)' };
+            }
+        }
         window.__setRotation = function(deg) {
-            window.__rotState = ((deg % 360) + 360) % 360;
-            try { localStorage.setItem('hashirigaki-rotation-v1', String(window.__rotState)); } catch (e) { /* ignore */ }
-            applyRotation();
+            const from = window.__rotState;
+            const to = ((deg % 360) + 360) % 360;
+            window.__rotState = to;
+            try { localStorage.setItem('hashirigaki-rotation-v1', String(to)); } catch (e) { /* ignore */ }
+            if (from === to) { applyRotation(); return; }
+            // 回転方向は最短の90°ステップでアニメーションする
+            const delta = ((to - from + 540) % 360) - 180;
+            const endAngle = from + delta;
+            const body = document.body;
+            if (rotAnimTimer) { clearTimeout(rotAnimTimer); rotAnimTimer = null; }
+            const startGeo = rotGeometry(from, from);
+            body.classList.add('rot-animating');
+            Object.assign(body.style, startGeo);
+            void body.offsetWidth; // 開始ジオメトリを確定させてから遷移
+            requestAnimationFrame(function() {
+                Object.assign(body.style, rotGeometry(to, endAngle));
+                applyRotation();
+            });
+            rotAnimTimer = setTimeout(function() {
+                rotAnimTimer = null;
+                body.classList.remove('rot-animating');
+                body.style.width = '';
+                body.style.height = '';
+                body.style.top = '';
+                body.style.left = '';
+                body.style.transform = '';
+                applyRotation();
+            }, 560);
         };
         // ビューポート座標 → 要素ローカル座標（回転を逆変換）
         window.__rotPoint = function(clientX, clientY, rect) {
