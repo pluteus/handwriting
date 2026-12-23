@@ -4799,8 +4799,9 @@ document.getElementById('btnRedo').addEventListener('click', redo);
                 // カーソル位置の下にある内容座標を記録
                 const daRect = displayArea.getBoundingClientRect();
                 const pad = getZoomPadding();
-                const px = e.clientX - daRect.left;
-                const py = e.clientY - daRect.top;
+                const localPt = window.__rotPoint(e.clientX, e.clientY, daRect);
+                const px = localPt.x;
+                const py = localPt.y;
                 const contentX = (displayArea.scrollLeft + px - pad.left) / oldScale;
                 const contentY = (displayArea.scrollTop  + py - pad.top)  / oldScale;
 
@@ -4813,6 +4814,70 @@ document.getElementById('btnRedo').addEventListener('click', redo);
                 // 同じ内容がカーソル位置に残るようスクロール補正
                 displayArea.scrollLeft = contentX * newScale + pad.left - px;
                 displayArea.scrollTop  = contentY * newScale + pad.top  - py;
+            }, { passive: false });
+
+            // === タッチパッドジェスチャー（同期アラームと同様の割り当て） ===
+            function zoomByFactor(factor, clientX, clientY) {
+                const oldScale = window._displayScale || currentScale;
+                let newScale = oldScale * factor;
+                newScale = Math.min(MAX_SCALE, Math.max(MIN_SCALE, newScale));
+                newScale = Math.round(newScale * 100) / 100;
+                if (newScale === oldScale) return;
+                const daRect = displayArea.getBoundingClientRect();
+                const pad = getZoomPadding();
+                const local = window.__rotPoint(clientX, clientY, daRect);
+                const contentX = (displayArea.scrollLeft + local.x - pad.left) / oldScale;
+                const contentY = (displayArea.scrollTop  + local.y - pad.top)  / oldScale;
+                currentScale = newScale;
+                window._displayScale = newScale;
+                zoomContainer.style.transform = 'scale(' + newScale + ')';
+                const zl = document.getElementById('dividerZoomLabel');
+                if (zl) zl.textContent = '\u00d7' + newScale.toFixed(1);
+                displayArea.scrollLeft = contentX * newScale + pad.left - local.x;
+                displayArea.scrollTop  = contentY * newScale + pad.top  - local.y;
+            }
+            // Windows (Edge): Alt+2本指スクロール → 2本指ツイスト回転（90°ずつ）
+            let altScrollAccum = 0, altScrollTimer = null;
+            document.addEventListener('wheel', function(e) {
+                if (!e.altKey) return;
+                e.preventDefault();
+                altScrollAccum += e.deltaY;
+                if (altScrollTimer) clearTimeout(altScrollTimer);
+                altScrollTimer = setTimeout(function() { altScrollAccum = 0; }, 400);
+                if (Math.abs(altScrollAccum) >= 120) {
+                    window.__setRotation(window.__rotState + (altScrollAccum > 0 ? 90 : -90));
+                    altScrollAccum = 0;
+                }
+            }, { passive: false });
+            // MacBook Safari: gestureイベント（ピンチ=ズーム、2本指ツイスト=回転）
+            let gesturePrevScale = 1, gesturePrevRotation = 0, gestureRotAccum = 0;
+            document.addEventListener('gesturestart', function(e) {
+                e.preventDefault(); // ページ拡大縮小を禁止
+                gesturePrevScale = e.scale || 1;
+                gesturePrevRotation = e.rotation || 0;
+                gestureRotAccum = 0;
+            }, { passive: false });
+            document.addEventListener('gesturechange', function(e) {
+                e.preventDefault();
+                if (e.scale && gesturePrevScale) {
+                    const factor = e.scale / gesturePrevScale;
+                    if (Math.abs(factor - 1) > 0.001) {
+                        zoomByFactor(factor, e.clientX || window.innerWidth / 2, e.clientY || window.innerHeight / 2);
+                    }
+                    gesturePrevScale = e.scale;
+                }
+                if (typeof e.rotation === 'number') {
+                    gestureRotAccum += e.rotation - gesturePrevRotation;
+                    gesturePrevRotation = e.rotation;
+                    if (Math.abs(gestureRotAccum) >= 35) {
+                        window.__setRotation(window.__rotState + (gestureRotAccum > 0 ? 90 : -90));
+                        gestureRotAccum = 0;
+                    }
+                }
+            }, { passive: false });
+            document.addEventListener('gestureend', function(e) {
+                e.preventDefault();
+                gestureRotAccum = 0;
             }, { passive: false });
         })();
         // === ページ全体のズーム禁止（ctrl+wheel / ctrl + +,-,0）===
